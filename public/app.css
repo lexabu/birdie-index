@@ -1,0 +1,549 @@
+/* The Birdie Index: a hand-slotted tournament scoreboard and a pencil scorecard.
+   The board is always dark green and the card always cream, like the real things,
+   so there is one palette in both light and dark mode. */
+
+:root {
+  --board: #173d26;
+  --board-deep: #0e2b19;
+  --board-line: #24553a;
+  --slat: #f7f4ea;
+  --slat-shadow: #cfc8b3;
+  --ink: #141414;
+  --red: #c8102e;
+  --card: #fbf8ee;
+  --card-line: #9db8a3;
+  --card-green: #2f6b3f;
+  --pencil: #3b3a36;
+  --muted: #5d6b61;
+  --gold: #e9c46a;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--board-deep);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, #1f4d31 0%, transparent 60%),
+    var(--board-deep);
+  color: var(--slat);
+  font-family: "IBM Plex Sans Condensed", system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.board {
+  width: min(980px, 100%);
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+}
+
+/* ---- Header: painted sign lettering ---------------------------------------- */
+
+.board-head {
+  text-align: center;
+  padding: 18px 16px 22px;
+  border: 3px solid var(--slat);
+  border-radius: 4px;
+  background: var(--board);
+  box-shadow: inset 0 0 0 6px var(--board), inset 0 0 0 8px var(--board-line);
+}
+
+.kicker,
+.sub {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+h1 {
+  margin: 2px 0 4px;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(56px, 12vw, 112px);
+  line-height: 0.95;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- Controls --------------------------------------------------------------- */
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+
+.controls input,
+.controls select,
+.controls button,
+.more {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--board-line);
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--slat);
+}
+
+.controls input::placeholder {
+  color: rgba(247, 244, 234, 0.55);
+}
+
+.controls button,
+.more {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.controls button[aria-pressed="true"] {
+  background: var(--slat);
+  color: var(--board);
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -2px;
+}
+
+.tabs button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--board-line);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--board-deep);
+  color: rgba(247, 244, 234, 0.7);
+  font-family: "Zilla Slab", Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--board);
+  color: var(--slat);
+}
+
+[role="tabpanel"] {
+  border: 2px solid var(--board-line);
+  border-radius: 0 6px 6px 6px;
+  background: var(--board);
+  padding: 10px;
+}
+
+/* ---- Leaderboard: white slats slotted into a green board --------------------- */
+
+.leaders {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  font-family: "Zilla Slab", Georgia, serif;
+}
+
+.leaders th {
+  padding: 4px 10px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  font-weight: 700;
+  color: var(--slat);
+}
+
+.leaders td {
+  padding: 8px 10px;
+  background: var(--slat);
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--slat-shadow);
+  vertical-align: middle;
+}
+
+.leaders td:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.leaders td:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.leaders tbody tr {
+  cursor: pointer;
+}
+
+.leaders tbody tr:hover td,
+.leaders tbody tr:focus-visible td {
+  background: #fffdf5;
+}
+
+.leaders tbody tr:focus-visible {
+  outline: 3px solid var(--gold);
+}
+
+.pos {
+  width: 64px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.leaders th.pos {
+  font-size: 13px;
+}
+
+.slat {
+  display: block;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.where {
+  display: block;
+  margin-top: 2px;
+  font-family: "IBM Plex Sans Condensed", system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.num {
+  width: 84px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.leaders th.num {
+  font-size: 13px;
+}
+
+.under {
+  color: var(--red);
+}
+
+.over {
+  color: var(--ink);
+}
+
+.empty {
+  margin: 24px 0;
+  text-align: center;
+}
+
+.more {
+  display: block;
+  margin: 10px auto 4px;
+  padding: 0 28px;
+}
+
+/* ---- Map ----------------------------------------------------------------------- */
+
+#map {
+  height: min(70vh, 620px);
+  border-radius: 4px;
+}
+
+/* ---- Footer -------------------------------------------------------------------- */
+
+.foot {
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(247, 244, 234, 0.75);
+}
+
+.foot p {
+  margin: 0 0 10px;
+}
+
+/* ---- Scorecard dialog ---------------------------------------------------------- */
+
+dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  color-scheme: light;
+}
+
+dialog::backdrop {
+  background: rgba(6, 18, 11, 0.7);
+}
+
+.close-form {
+  position: sticky;
+  top: 0;
+  height: 0;
+  margin: 0;
+  text-align: right;
+  z-index: 1;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  margin: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card-green);
+  color: var(--card);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scorecard {
+  padding: 22px 20px 18px;
+}
+
+.scorecard header {
+  padding-right: 44px;
+  border-bottom: 3px double var(--card-green);
+  padding-bottom: 10px;
+}
+
+.card-kicker {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+#card-name {
+  margin: 4px 0 2px;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-size: 26px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.card-place {
+  margin: 0;
+  color: var(--muted);
+}
+
+.holes {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+.holes th {
+  padding: 6px 6px;
+  border-bottom: 2px solid var(--card-green);
+  background: var(--card-green);
+  color: var(--card);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.holes th.num {
+  width: auto;
+  font-size: 12px;
+  text-align: right;
+}
+
+.holes td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--card-line);
+  vertical-align: middle;
+}
+
+.holes tr.turn td {
+  border-top: 2px solid var(--card-green);
+}
+
+.hole {
+  width: 44px;
+  text-align: center;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  color: var(--card-green);
+}
+
+.pencil {
+  font-family: "Nanum Pen Script", "Bradley Hand", cursive;
+  font-size: 25px;
+  line-height: 1.05;
+  color: var(--pencil);
+}
+
+a.pencil {
+  text-decoration: none;
+}
+
+a.pencil:hover {
+  text-decoration: underline;
+}
+
+.holes td.num {
+  width: auto;
+  font-weight: 400;
+  font-size: 23px;
+}
+
+.sci {
+  display: block;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  border: 2px solid var(--card-green);
+}
+
+.totals div {
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.totals div + div {
+  border-left: 2px solid var(--card-green);
+}
+
+.totals span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+.totals strong {
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 38px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0 6px;
+}
+
+.card-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+.card-share {
+  margin: 0;
+}
+
+.card-share button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--card-green);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--card-green);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Small screens -------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .controls input {
+    grid-column: 1 / -1;
+  }
+
+  .pos {
+    width: 44px;
+    font-size: 16px;
+  }
+
+  .num {
+    width: 56px;
+    font-size: 18px;
+  }
+
+  .leaders th.num:last-child {
+    font-size: 11px;
+  }
+
+  .slat {
+    font-size: 15px;
+  }
+
+  [role="tabpanel"] {
+    padding: 6px;
+  }
+
+  .leaders td {
+    padding: 7px 6px;
+  }
+
+  .scorecard {
+    padding: 18px 14px 14px;
+  }
+
+  .pencil {
+    font-size: 22px;
+  }
+
+  .holes td.num {
+    width: 64px;
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

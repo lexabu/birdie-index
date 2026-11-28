@@ -1,0 +1,7 @@
+node_modules
+.cache
+.vercel
+.env*
+.DS_Store
+.build.log
+.build.done

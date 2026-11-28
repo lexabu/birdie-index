@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Birdie Index</title>
+    <meta name="description" content="Every golf course on eBird, ranked by birdies: the bird species birders have logged there." />
+    <meta property="og:title" content="The Birdie Index" />
+    <meta property="og:description" content="Every golf course on eBird, ranked by birdies." />
+    <meta property="og:image" content="https://birdies.alexabushanab.com/og.png" />
+    <meta name="theme-color" content="#173d26" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9B%B3%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Nanum+Pen+Script&family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" />
+    <link rel="stylesheet" href="/app.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="board">
+      <header class="board-head">
+        <p class="kicker">Every golf course on eBird, ranked by</p>
+        <h1>Birdies</h1>
+        <p class="sub">A birdie is a bird species seen on the course. Par is 72.</p>
+      </header>
+
+      <div class="controls">
+        <input id="q" type="search" placeholder="Find a course or place" autocomplete="off" aria-label="Find a course or place" />
+        <select id="country" aria-label="Country"><option value="">Worldwide</option></select>
+        <select id="region" aria-label="State or region" hidden><option value="">All regions</option></select>
+        <button id="near" type="button">Near me</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button role="tab" id="tab-board" aria-selected="true" aria-controls="view-board">Leaderboard</button>
+        <button role="tab" id="tab-map" aria-selected="false" aria-controls="view-map">Map</button>
+      </nav>
+
+      <section id="view-board" role="tabpanel" aria-labelledby="tab-board">
+        <table class="leaders">
+          <thead>
+            <tr><th class="pos">Pos</th><th>Course</th><th class="num">Birds</th><th class="num">To par</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>No courses match.</p>
+        <button id="more" type="button" class="more" hidden>Show more</button>
+      </section>
+
+      <section id="view-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+        <div id="map"></div>
+      </section>
+
+      <footer class="foot">
+        <p id="stats"></p>
+        <p>
+          Bird counts are every species ever logged at the course's <a href="https://ebird.org/hotspots">eBird hotspot</a>.
+          Each scorecard's 18 holes are that course's rarest birds among golf courses worldwide. Data from
+          <a href="https://ebird.org">eBird</a>, Cornell Lab of Ornithology, refreshed weekly.
+        </p>
+        <p>Made by <a href="https://www.alexabushanab.com/sites">Alex Abushanab</a>, a golfer who birds.</p>
+      </footer>
+    </main>
+
+    <dialog id="card" aria-labelledby="card-name">
+      <form method="dialog" class="close-form"><button class="close" aria-label="Close">×</button></form>
+      <div class="scorecard">
+        <header>
+          <p class="card-kicker" id="card-rank"></p>
+          <h2 id="card-name"></h2>
+          <p class="card-place" id="card-place"></p>
+        </header>
+        <table class="holes">
+          <thead><tr><th>Hole</th><th>Bird</th><th class="num">Courses</th></tr></thead>
+          <tbody id="card-holes"></tbody>
+        </table>
+        <div class="totals">
+          <div><span>Total birds</span><strong id="card-total"></strong></div>
+          <div><span>To par</span><strong id="card-par" class="under"></strong></div>
+        </div>
+        <p class="card-links">
+          <a id="card-ebird" target="_blank" rel="noopener">Full bird list on eBird</a>
+          <a id="card-mapslink" target="_blank" rel="noopener">Directions</a>
+        </p>
+        <p class="card-share"><button id="card-copy" type="button">Copy link to this card</button></p>
+      </div>
+    </dialog>
+  </body>
+</html>

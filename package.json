@@ -1,0 +1,9 @@
+{
+  "name": "birdie-index",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "dev": "python3 -m http.server 8766 --directory public"
+  }
+}
