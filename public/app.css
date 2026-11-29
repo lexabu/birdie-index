@@ -96,6 +96,7 @@ h1 {
 .controls select,
 .controls button,
 .more {
+  min-width: 0;
   min-height: 44px;
   padding: 0 12px;
   border: 2px solid var(--board-line);
@@ -216,6 +217,14 @@ h1 {
 
 .leaders th.pos {
   font-size: 13px;
+}
+
+.leaders {
+  table-layout: fixed;
+}
+
+.leaders td:nth-child(2) {
+  overflow-wrap: anywhere;
 }
 
 .slat {
@@ -494,7 +503,7 @@ a.pencil:hover {
 
 @media (max-width: 640px) {
   .controls {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .controls input {
