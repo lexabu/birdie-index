@@ -85,7 +85,8 @@ function polygons(el) {
 }
 
 // "Austin--Roy Kizer Golf Course" and "Roy Kizer Golf Course" share "roy" and
-// "kizer". eBird names lead with the locality, which is dropped.
+// "kizer". eBird names lead with the locality, which is dropped, and words
+// lose a plural "s" so "Eastlakes" matches "Eastlake".
 const STOP = new Set("golf course club country links resort park the and des del los las municipal".split(" "));
 const words = (name) =>
   new Set(
@@ -97,7 +98,8 @@ const words = (name) =>
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((w) => w.length > 2 && !STOP.has(w)),
+      .filter((w) => w.length > 2 && !STOP.has(w))
+      .map((w) => w.replace(/s$/, "")),
   );
 
 // The course a hotspot is on: a course whose name matches the hotspot's,
@@ -179,9 +181,6 @@ async function fetchCourse([locId, hotspotName, , , lat, lng]) {
 await mkdir(GOLF, { recursive: true });
 const { rows } = await readJson(path.join(OUT, "courses.json"));
 const fileFor = (locId) => path.join(GOLF, `${locId}.json`);
-const fail = (message) => {
-  throw new Error(message);
-};
 const ageDays = (date) => (Date.now() - Date.parse(date)) / 86_400_000;
 
 // Never-checked courses first, best first; then the oldest checks.
@@ -192,7 +191,11 @@ for (const row of rows) {
   if (!saved) missing.push(row);
   else if (ageDays(saved.fetched) > MAX_AGE_DAYS) stale.push([row, saved.fetched]);
 }
-const asked = process.argv.slice(2).map((id) => rows.find((r) => r[0] === id) ?? fail(`${id} is not on the leaderboard`));
+const asked = process.argv.slice(2).map((id) => {
+  const row = rows.find((r) => r[0] === id);
+  if (!row) throw new Error(`${id} is not on the leaderboard`);
+  return row;
+});
 const queue = asked.length
   ? asked
   : [...missing, ...stale.sort((a, b) => a[1].localeCompare(b[1])).map(([row]) => row)];

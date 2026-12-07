@@ -45,17 +45,21 @@ function placeholderRows(count, cells) {
   });
 }
 
-function birdCell(bird, onOpen) {
+// The bird's name is a button (for keyboards and screen readers), but a tap
+// anywhere on its row opens the bird; on the golf card the hole number keeps
+// its own job of showing the hole on the map.
+function birdCell(tr, bird, onOpen) {
   const td = el("td", "bird");
-  if (!bird) return td;
+  tr.append(td);
+  if (!bird) return;
   const link = el("button", "bird-link");
   link.type = "button";
-  link.addEventListener("pointerdown", () => warmBird(bird));
-  link.addEventListener("click", onOpen);
   const courses = bird.courses === 1 ? "only here" : `${bird.courses} courses`;
   link.append(el("span", "pencil", bird.name), el("span", "sci", `${bird.sci} · ${courses}`));
   td.append(link);
-  return td;
+  tr.classList.add("has-bird");
+  tr.addEventListener("pointerdown", (e) => !e.target.closest(".hole-pick") && warmBird(bird));
+  tr.addEventListener("click", (e) => !e.target.closest(".hole-pick") && onOpen());
 }
 
 const fact = (label, value) => {
@@ -105,7 +109,8 @@ function birdsTable(rare) {
   $("card-holes").replaceChildren(
     ...rare.map((bird, i) => {
       const tr = el("tr", i === 9 ? "turn" : "");
-      tr.append(el("td", "hole", i + 1), birdCell(bird, () => openBird(rare, i, title)));
+      tr.append(el("td", "hole", i + 1));
+      birdCell(tr, bird, () => openBird(rare, i, title));
       return tr;
     }),
   );
@@ -137,7 +142,7 @@ function golfTable(loop, offset, rare) {
       const hcp = el("td", "num pencil");
       hcp.append(el("span", hole.hcp === 1 ? "circled" : "", hole.hcp ?? "–"));
       tr.append(number, el("td", "num pencil", hole.par ?? "–"), el("td", "num pencil", hole.yds), hcp);
-      tr.append(birdCell(paired[j], () => openBird(paired, j, title)));
+      birdCell(tr, paired[j], () => openBird(paired, j, title));
       return tr;
     }),
   );

@@ -11,7 +11,7 @@ const RAD = Math.PI / 180;
 const EARTH = 6371008.8;
 const MAP_SIZE = 1000; // the map's longer side, in SVG units
 const MARGIN = 30; // room around the course for hole numbers
-export const LAYERS = ["outline", "rough", "fairway", "water", "bunker", "tee", "green"];
+const LAYERS = ["outline", "rough", "fairway", "water", "bunker", "tee", "green"];
 
 const whole = (v) => (/^\d+$/.test(v?.trim() ?? "") ? Number(v) : null);
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
