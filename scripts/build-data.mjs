@@ -106,11 +106,15 @@ const ranked = withList
   .sort((a, b) => b.count - a.count || a.h.locName.localeCompare(b.h.locName));
 
 for (const [i, { h, count }] of ranked.entries()) {
-  const holes = [...lists.get(h.locId)]
+  const codes = lists.get(h.locId);
+  // Every bird on the course in field-guide (taxonomic) order, for browsing.
+  const birds = [...codes]
+    .sort((a, b) => species.get(a).order - species.get(b).order)
+    .map((c) => ({ code: c, name: species.get(c).name, sci: species.get(c).sci, courses: coursesWith.get(c) }));
+  // The 18 holes: the course's rarest birds among golf courses worldwide.
+  const holes = [...codes]
     .sort((a, b) => coursesWith.get(a) - coursesWith.get(b) || species.get(a).order - species.get(b).order)
-    .slice(0, HOLES)
-    .map((c) => ({ code: c, ...species.get(c), courses: coursesWith.get(c) }));
-  for (const hole of holes) delete hole.order;
+    .slice(0, HOLES);
   await writeFile(
     path.join(OUT, "c", `${h.locId}.json`),
     JSON.stringify({
@@ -125,6 +129,7 @@ for (const [i, { h, count }] of ranked.entries()) {
       latest: h.latestObsDt ?? null,
       rank: i + 1,
       holes,
+      birds,
     }),
   );
 }

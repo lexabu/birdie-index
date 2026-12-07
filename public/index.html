@@ -84,11 +84,31 @@
           <div><span>To par</span><strong id="card-par" class="under"></strong></div>
         </div>
         <p class="card-links">
-          <a id="card-ebird" target="_blank" rel="noopener">Full bird list on eBird</a>
+          <button id="card-all" type="button" class="link-button"></button>
           <a id="card-mapslink" target="_blank" rel="noopener">Directions</a>
         </p>
         <p class="card-share"><button id="card-copy" type="button">Copy link to this card</button></p>
       </div>
+    </dialog>
+
+    <dialog id="bird" class="bird-dialog" aria-labelledby="bird-name">
+      <form method="dialog" class="close-form"><button class="close" aria-label="Close">×</button></form>
+      <figure id="bird-figure" class="bird-photo" data-state="loading">
+        <img id="bird-img" alt="" />
+        <figcaption class="bird-nophoto">No photo for this one yet</figcaption>
+      </figure>
+      <div class="bird-info">
+        <p class="card-kicker" id="bird-pos"></p>
+        <h2 id="bird-name" class="pencil"></h2>
+        <p class="sci" id="bird-sci"></p>
+        <p class="bird-courses" id="bird-courses"></p>
+        <p class="bird-blurb" id="bird-blurb"></p>
+        <p class="bird-credit"><span id="bird-credit"></span> · <a id="bird-ebird" target="_blank" rel="noopener">eBird species page</a></p>
+      </div>
+      <nav class="bird-nav">
+        <button id="bird-prev" type="button" aria-label="Previous bird">←</button>
+        <button id="bird-next" type="button" aria-label="Next bird">→</button>
+      </nav>
     </dialog>
   </body>
 </html>

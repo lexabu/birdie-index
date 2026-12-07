@@ -6,6 +6,7 @@ Live at https://birdies.alexabushanab.com
 
 - **Leaderboard and map** of every eBird hotspot whose name says it is a golf course (any language that spells it "golf"; disc, foot and mini golf excluded).
 - **Scorecards**: each course's 18 holes are its 18 rarest birds among golf courses worldwide, with how many courses each has been seen on.
+- **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), then step left and right through the 18 holes or the course's full list.
 - **Near me** sorts courses by distance from you.
 
 ## Data

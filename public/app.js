@@ -153,23 +153,24 @@ async function openCard(id) {
   const res = await fetch(`/data/c/${id}.json`);
   if (!res.ok) return;
   const c = await res.json();
+  const byCode = new Map(c.birds.map((b) => [b.code, b]));
+  const holes = c.holes.map((code) => byCode.get(code));
   $("card-rank").textContent = `No. ${c.rank} of ${rows.length.toLocaleString()} courses`;
   $("card-name").textContent = c.name;
   $("card-place").textContent = [regionLabel(c.region), c.country].filter(Boolean).join(", ");
   $("card-holes").replaceChildren(
-    ...c.holes.map((h, i) => {
+    ...holes.map((h, i) => {
       const tr = document.createElement("tr");
       if (i === 9) tr.className = "turn";
       const hole = document.createElement("td");
       hole.className = "hole";
       hole.textContent = i + 1;
       const bird = document.createElement("td");
-      const link = document.createElement("a");
-      link.className = "pencil";
-      link.href = `https://ebird.org/species/${h.code}`;
-      link.target = "_blank";
-      link.rel = "noopener";
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "pencil bird-link";
       link.textContent = h.name;
+      link.addEventListener("click", () => openBird(holes, i, `Hole ${i + 1}`));
       const sci = document.createElement("span");
       sci.className = "sci";
       sci.textContent = h.sci;
@@ -184,7 +185,8 @@ async function openCard(id) {
   $("card-total").textContent = c.species;
   $("card-par").textContent = toPar(c.species);
   $("card-par").className = parClass(c.species);
-  $("card-ebird").href = `https://ebird.org/hotspot/${c.id}/bird-list`;
+  $("card-all").textContent = `See all ${c.birds.length} birds`;
+  $("card-all").onclick = () => openBird(c.birds, 0, "All birds");
   $("card-mapslink").href = `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
   history.replaceState(null, "", `#${c.id}`);
   if (!card.open) card.showModal();
@@ -200,6 +202,99 @@ $("card-copy").addEventListener("click", async () => {
     $("card-copy").textContent = location.href;
   }
   setTimeout(() => ($("card-copy").textContent = "Copy link to this card"), 2000);
+});
+
+// --- Bird pop-up ------------------------------------------------------------------
+// Steps through whichever list it was opened from: the 18 holes or the
+// course's full list. Photo and blurb come from Wikipedia's page summary,
+// looked up by scientific name.
+
+const birdDialog = $("bird");
+let birdList = [];
+let birdIndex = 0;
+let birdLabel = "";
+const summaries = new Map();
+
+function summary(sci) {
+  if (!summaries.has(sci)) {
+    summaries.set(
+      sci,
+      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sci)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    );
+  }
+  return summaries.get(sci);
+}
+
+// Wikimedia only renders standard thumbnail widths (330, 500, 960...).
+const largerThumb = (url) => url.replace(/\/\d+px-/, "/500px-");
+
+async function showBird() {
+  const b = birdList[birdIndex];
+  $("bird-pos").textContent = `${birdLabel} · ${birdIndex + 1} of ${birdList.length}`;
+  $("bird-name").textContent = b.name;
+  $("bird-sci").textContent = b.sci;
+  $("bird-courses").textContent =
+    b.courses === 1 ? "Seen on no other golf course in the world" : `Seen on ${b.courses.toLocaleString()} golf courses worldwide`;
+  $("bird-ebird").href = `https://ebird.org/species/${b.code}`;
+  const img = $("bird-img");
+  const figure = $("bird-figure");
+  figure.dataset.state = "loading";
+  img.removeAttribute("src");
+  img.alt = b.name;
+  $("bird-blurb").textContent = "";
+  $("bird-credit").textContent = "";
+  const shown = b;
+  const s = await summary(b.sci);
+  if (birdList[birdIndex] !== shown) return;
+  if (s?.thumbnail?.source) {
+    // 500px fails for originals narrower than that; the API's own thumbnail
+    // always exists, so retry with it before giving up.
+    const sources = [largerThumb(s.thumbnail.source), s.thumbnail.source];
+    img.onload = () => (figure.dataset.state = "ready");
+    img.onerror = () => {
+      sources.shift();
+      if (sources.length && birdList[birdIndex] === shown) img.src = sources[0];
+      else figure.dataset.state = "none";
+    };
+    img.src = sources[0];
+  } else {
+    figure.dataset.state = "none";
+  }
+  $("bird-blurb").textContent = s?.extract ?? "";
+  if (s?.content_urls?.desktop?.page) {
+    const a = document.createElement("a");
+    a.href = s.content_urls.desktop.page;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Wikipedia";
+    $("bird-credit").append("Photo and text: ", a);
+  }
+  const next = birdList[(birdIndex + 1) % birdList.length];
+  summary(next.sci).then((n) => n?.thumbnail?.source && (new Image().src = largerThumb(n.thumbnail.source)));
+}
+
+function openBird(list, index, label) {
+  birdList = list;
+  birdIndex = index;
+  birdLabel = label;
+  showBird();
+  if (!birdDialog.open) birdDialog.showModal();
+}
+
+function stepBird(delta) {
+  birdIndex = (birdIndex + delta + birdList.length) % birdList.length;
+  showBird();
+}
+
+$("bird-prev").addEventListener("click", () => stepBird(-1));
+$("bird-next").addEventListener("click", () => stepBird(1));
+birdDialog.addEventListener("click", (e) => e.target === birdDialog && birdDialog.close());
+document.addEventListener("keydown", (e) => {
+  if (!birdDialog.open) return;
+  if (e.key === "ArrowLeft") stepBird(-1);
+  if (e.key === "ArrowRight") stepBird(1);
 });
 
 // --- Near me -------------------------------------------------------------------
