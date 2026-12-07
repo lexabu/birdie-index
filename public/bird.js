@@ -3,11 +3,11 @@
 // and text come from /data/s/<code>.json, built from Wikipedia ahead of time,
 // so a tap never waits on a third party.
 
-import { dataUrl, el, getJson, prefetch } from "./shared.js";
+import { $, dataUrl, el, getJson, prefetch } from "./shared.js";
 
 // Loaded alongside the leaderboard, never in its way: nothing at boot waits
 // on it. A pinned version; bump it to take a viewer fix.
-const VIEWER = "https://cdn.jsdelivr.net/gh/lexabu/site-viewer@v1.0.0/viewer.js";
+const VIEWER = "https://cdn.jsdelivr.net/gh/lexabu/site-viewer@v1.0.1/viewer.js";
 
 const speciesUrl = (code) => dataUrl(`s/${code}`);
 export const prefetchSpecies = (birds) => birds.forEach((b) => prefetch(speciesUrl(b.code)));
@@ -51,10 +51,54 @@ async function render(b, view) {
   }
 }
 
-const viewer = import(VIEWER).then(({ createViewer }) => createViewer({ name: "bird", render, warm: warmBird }));
+// A failed load is forgotten, so the next tap tries again.
+let viewerLoad = null;
+function loadViewer() {
+  viewerLoad ??= import(VIEWER)
+    .then(async ({ createViewer, ready }) => {
+      await ready();
+      return createViewer({ name: "bird", render, warm: warmBird });
+    })
+    .catch((err) => {
+      viewerLoad = null;
+      throw err;
+    });
+  return viewerLoad;
+}
+loadViewer().catch(() => {}); // a head start; a tap reports failures
+
+// Every tap and every scorecard change bumps this, so a viewer that loads
+// late opens only for the latest tap on the scorecard that is still showing.
+let latest = 0;
+export const cancelBird = () => {
+  latest++;
+  showStatus(null);
+};
 
 // `title(i)` names the i-th bird's place in the list, like "Hole 7".
 export async function openBird(birds, at, title) {
-  titleOf = title;
-  (await viewer).open(birds, at);
+  const mine = ++latest;
+  const timer = setTimeout(() => showStatus("Loading the bird…"), 150);
+  try {
+    const viewer = await loadViewer();
+    if (mine !== latest) return;
+    showStatus(null);
+    titleOf = title;
+    viewer.open(birds, at);
+  } catch {
+    if (mine === latest) showStatus("The bird didn't load.", () => openBird(birds, at, title));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function showStatus(text, retry) {
+  const status = $("bird-status");
+  status.hidden = !text;
+  status.textContent = text ?? "";
+  if (!retry) return;
+  const again = el("button", "link-button", "Tap to try again");
+  again.type = "button";
+  again.addEventListener("click", retry);
+  status.append(" ", again);
 }
