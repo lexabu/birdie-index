@@ -356,6 +356,7 @@ function mapError(text, retry) {
   button.type = "button";
   button.onclick = retry;
   $("course-pick").replaceChildren(`${text} `, button);
+  $("course-pick").hidden = false; // shown even on maps without numbered holes
 }
 
 dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());

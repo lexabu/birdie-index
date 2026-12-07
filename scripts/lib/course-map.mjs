@@ -49,6 +49,11 @@ const CLEAR = 300; // metres a walk must beat every other pairing by to be trust
 // holes stay together on one card, marked `mixed`. Returns [{ name, holes, mixed? }].
 function split(numbered) {
   const sorted = [...numbered].sort((a, b) => number(a) - number(b));
+  if (unique(sorted)) return [{ name: null, holes: sorted }];
+  // Course tags before stray cleanup, which would otherwise drop a second
+  // course's tagged holes as extra copies.
+  const tagged = byCourseTag(sorted);
+  if (tagged) return tagged;
   // A hole or two mapped twice (Cornell has two 17ths) is a slip, not a
   // course: the extra copies stay on the map and off the card.
   const copies = new Map();
@@ -58,8 +63,6 @@ function split(numbered) {
   const extra = sorted.filter((h) => seen.set(number(h), (seen.get(number(h)) ?? 0) + 1).get(number(h)) > fewest);
   const holes = extra.length < STRAYS ? sorted.filter((h) => !extra.includes(h)) : sorted;
   if (unique(holes)) return [{ name: null, holes }];
-  const named = byCourseTag(holes);
-  if (named) return named;
   const { chains, margin } = walk(holes);
   return margin < CLEAR ? [{ name: null, holes, mixed: true }] : chains.map((c) => ({ name: null, holes: c }));
 }

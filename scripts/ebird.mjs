@@ -18,7 +18,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DATA, backoff, deadline, readJson, sleep, timeout, today } from "./lib/util.mjs";
+import { DATA, backoff, deadline, readJson, timeout, today } from "./lib/util.mjs";
 
 const LISTS = path.join(DATA, "lists");
 const KEY = process.env.EBIRD_API_KEY;
@@ -40,7 +40,7 @@ const isCourse = (h) => GOLF.test(h.locName) && !NOT_GOLF.test(h.locName) && !h.
 // slowly, so waiting is the only way through, until the job runs out of time.
 async function api(urlPath) {
   for (let attempt = 0; ; attempt++) {
-    await sleep(500);
+    await backoff(500);
     let status;
     try {
       const res = await fetch(`${API}${urlPath}`, { headers: { "X-eBirdApiToken": KEY }, signal: timeout(120_000) });

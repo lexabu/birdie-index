@@ -16,7 +16,7 @@
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { DATA, OUT, USER_AGENT, backoff, deadline, readJson, sleep, timeout, today, writeJson } from "./lib/util.mjs";
+import { DATA, OUT, USER_AGENT, backoff, deadline, readJson, sleep, timeLeft, timeout, today, writeJson } from "./lib/util.mjs";
 import { inOuters, isClosed, joinRings, metres, metresToRing, ringArea, simplify, toPoints } from "./lib/geo.mjs";
 
 const GOLF = path.join(DATA, "golf");
@@ -29,8 +29,9 @@ const DETAIL = 1; // metres; shapes are simplified to this before saving
 const LAYERS = { green: "green", tee: "tee", fairway: "fairway", bunker: "bunker", rough: "rough", water_hazard: "water", lateral_water_hazard: "water" };
 const HOLE_TAGS = /^(ref|par|handicap|name|golf:course|dist(:.+)?)$/;
 // A hotspot named for a course that is gone ("formerly Palo Duro Creek Golf
-// Course", "Old East Golf Course") is only matched to a course by name.
-const FORMER = /\b(former(ly)?|old|closed|abandoned|defunct|disused|reclaimed)\b/i;
+// Course") is only matched to a course by name. Not bare "old": live courses
+// are called Old Mill, Old Greenwood and so on.
+const FORMER = /\b(former(ly)?|closed|abandoned|defunct|disused|reclaimed)\b/i;
 const outOfTime = deadline("GOLF_MAX_MINUTES", 30);
 
 // --- Overpass -------------------------------------------------------------------
@@ -224,6 +225,7 @@ for (const row of queue) {
       break;
     }
   }
+  if (timeLeft() <= 1000) break;
   await sleep(1000);
 }
 console.log(`golf: checked ${done}, ${queue.length - done} left for the next run`);
