@@ -47,6 +47,17 @@ select {
   font: inherit;
 }
 
+/* No double-tap zoom delay on anything tappable. */
+button,
+a,
+select,
+input,
+summary,
+.leaders tbody tr,
+.m-hole {
+  touch-action: manipulation;
+}
+
 .board {
   width: min(980px, 100%);
   margin: 0 auto;
@@ -152,6 +163,12 @@ h1 {
   color: var(--slat);
 }
 
+/* Until the leaderboard arrives, hold its space so the footer starts below
+   the fold instead of jumping down when the rows land. */
+.board[aria-busy="true"] #view-board {
+  min-height: 150vh;
+}
+
 [role="tabpanel"] {
   border: 2px solid var(--board-line);
   border-radius: 0 6px 6px 6px;
@@ -241,6 +258,17 @@ h1 {
   font-family: "IBM Plex Sans Condensed", system-ui, sans-serif;
   font-size: 14px;
   color: var(--muted);
+}
+
+.golf-line {
+  display: block;
+  margin-top: 2px;
+  font-family: "IBM Plex Sans Condensed", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--card-green);
 }
 
 .num {
@@ -499,17 +527,307 @@ a.pencil:hover {
   cursor: pointer;
 }
 
-/* ---- Bird pop-up ---------------------------------------------------------------- */
+/* ---- Real scorecard: holes, par, yards, stroke index ------------------------------ */
 
-.bird-link {
+.holes tbody tr {
+  height: 48px;
+}
+
+.holes td.bird {
+  overflow-wrap: anywhere;
+}
+
+.holes th.hole {
+  text-align: center;
+}
+
+.hole-pick {
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hole-pick:hover {
+  text-decoration: underline;
+}
+
+.holes tr.on td {
+  background: #eef3e4;
+}
+
+.circled {
+  display: inline-block;
+  min-width: 1.5em;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  text-align: center;
+}
+
+.holes tr.hardest .hole-pick {
+  color: var(--red);
+}
+
+.holes tfoot th,
+.holes tfoot td {
+  padding: 6px 6px;
+  border-top: 2px solid var(--card-green);
+  border-bottom: 2px solid var(--card-green);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+}
+
+.holes tfoot td.num {
+  color: var(--pencil);
+  letter-spacing: 0;
+}
+
+/* Grey bars standing in for rows while the card loads. */
+.placeholder .bar {
+  display: block;
+  width: 70%;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ece6d4, #f6f1e3, #ece6d4);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.card-error {
+  margin: 12px 0;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.course-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.course-note:empty {
+  display: none;
+}
+
+.course-note a {
+  color: var(--card-green);
+}
+
+/* ---- Course facts and yardage-book map ---------------------------------------- */
+
+.course {
+  margin-top: 12px;
+}
+
+.course-name {
+  margin: 0 0 6px;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--card-green);
+}
+
+.course-name:empty {
+  display: none;
+}
+
+.course-loops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.course-loops:empty {
+  display: none;
+}
+
+.loop {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--card-green);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--card-green);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loop[aria-pressed="true"] {
+  background: var(--card-green);
+  color: var(--card);
+}
+
+.course-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 10px;
+  border: 2px solid var(--card-green);
+}
+
+.course-facts:empty {
+  display: none;
+}
+
+.course-facts div {
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.course-facts div + div {
+  border-left: 2px solid var(--card-green);
+}
+
+.course-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+}
+
+.course-facts dd {
+  margin: 0;
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 28px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.course-map {
+  margin: 0;
+}
+
+#course-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72dvh;
+  border: 1px solid var(--card-line);
+  background: #f4f0e1;
+}
+
+#course-svg path {
+  stroke-linejoin: round;
+}
+
+.m-outline { fill: #e3ebd2; stroke: #9db8a3; stroke-width: 2; }
+.m-rough { fill: #d3e0bd; }
+.m-fairway { fill: #b2d495; }
+.m-water { fill: #a9cfe2; stroke: #6fa3c0; stroke-width: 2; }
+.m-bunker { fill: #f1e5bb; stroke: #cdb978; stroke-width: 1.5; }
+.m-tee { fill: #8cbf72; }
+.m-green { fill: #69ad57; stroke: #2f6b3f; stroke-width: 2; }
+
+.m-line {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.m-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 40;
+  pointer-events: stroke;
+}
+
+.m-hole {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-hole circle {
+  fill: var(--card);
+  stroke: var(--card-green);
+  stroke-width: 3;
+}
+
+.m-hole text,
+.m-north text {
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 26px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--card-green);
+  pointer-events: none;
+}
+
+.m-hole.hardest circle {
+  stroke: var(--red);
+}
+
+.picking .m-hole,
+.m-hole.other {
+  opacity: 0.3;
+}
+
+.picking .m-hole.on {
+  opacity: 1;
+}
+
+.m-hole.on .m-line {
+  stroke: var(--red);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.m-hole.on circle {
+  fill: var(--red);
+  stroke: var(--red);
+}
+
+.m-hole.on text {
+  fill: var(--card);
+}
+
+.m-north path {
+  fill: var(--card-green);
+}
+
+.course-map figcaption {
+  min-height: 44px;
+  padding: 6px 0;
+  font-weight: 600;
+  color: var(--card-green);
+}
+
+/* ---- Bird pop-up ---------------------------------------------------------------- */
+
+.bird-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.bird-link:hover {
+.bird-link .pencil {
+  display: block;
+}
+
+.bird-link:hover .pencil {
   text-decoration: underline;
 }
 
@@ -551,7 +869,8 @@ a.pencil:hover {
   opacity: 1;
 }
 
-.bird-nophoto {
+.bird-nophoto,
+.bird-photoerror {
   position: absolute;
   font-family: "Nanum Pen Script", cursive;
   font-size: 26px;
@@ -559,7 +878,8 @@ a.pencil:hover {
   display: none;
 }
 
-.bird-photo[data-state="none"] .bird-nophoto {
+.bird-photo[data-state="none"] .bird-nophoto,
+.bird-photo[data-state="error"] .bird-photoerror {
   display: block;
 }
 
@@ -599,6 +919,12 @@ a.pencil:hover {
   display: flex;
   justify-content: space-between;
   padding: 8px 16px 16px;
+}
+
+.link-button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
 }
 
 .bird-nav button {
@@ -663,8 +989,33 @@ a.pencil:hover {
   }
 
   .holes td.num {
-    width: 64px;
+    width: auto;
     font-size: 20px;
+  }
+
+  .holes th,
+  .holes td {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  .course-facts div {
+    padding: 5px 6px;
+  }
+
+  .course-facts dd {
+    font-size: 24px;
+  }
+
+  /* Full-screen sheets on phones: nothing to pinch or zoom. */
+  dialog,
+  .bird-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border-radius: 0;
   }
 }
 

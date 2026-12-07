@@ -6,13 +6,29 @@ Live at https://birdies.alexabushanab.com
 
 - **Leaderboard and map** of every eBird hotspot whose name says it is a golf course (any language that spells it "golf"; disc, foot and mini golf excluded).
 - **Scorecards**: each course's 18 holes are its 18 rarest birds among golf courses worldwide, with how many courses each has been seen on.
-- **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), then step left and right through the 18 holes or the course's full list.
+- **Golf details** where the course is mapped on OpenStreetMap: a yardage-book map drawn from the course's fairways, greens, tees, bunkers and water; each hole's par, yards and stroke index (tap a hole to highlight it); the hardest hole; and course totals. The scorecard becomes a real one (Hole, Par, Yds, HCP) with a rare bird on each hole. Courses without mapped holes say so; nothing is guessed.
+- **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), then step left and right through the holes or the course's full list.
 - **Near me** sorts courses by distance from you.
+
+The scorecard opens the moment you tap, laid out from the leaderboard row, and fills in from small per-course files; the data starts loading when a finger or pointer lands on a row.
 
 ## Data
 
-`node scripts/build-data.mjs` (needs `EBIRD_API_KEY`) pulls every country's hotspots, keeps the golf courses, fetches each one's all-time species list and the eBird taxonomy, and writes `public/data/`. Raw responses are cached in `.cache/`; `--fresh` ignores the cache. A GitHub Action reruns it every Monday and commits any change, which redeploys the site.
+`node scripts/build-data.mjs` runs four passes in order. Each also runs on its own.
 
-Data: [eBird](https://ebird.org), Cornell Lab of Ornithology. Map tiles: OpenStreetMap and CARTO.
+| Pass | Source | Writes | Refresh |
+| --- | --- | --- | --- |
+| `scripts/ebird.mjs` | eBird API (needs `EBIRD_API_KEY`) | `data/ebird.json` (hotspots, species names, regions), `data/lists/<locId>.json` | weekly; a list is refetched only when its species count changes; stops after `MAX_MINUTES` (default 300) |
+| `scripts/wiki.mjs` | Wikipedia page summaries, by scientific name | `data/species-wiki.json` (photo URL, text, page per species, or `null` for no article) | only species not in the file; stops after `WIKI_MAX_MINUTES` (default 20) |
+| `scripts/golf.mjs` | OpenStreetMap via the Overpass API | `data/golf/<locId>.json` | each course every 30 days, best courses first; stops after `GOLF_MAX_MINUTES` (default 30). `node scripts/golf.mjs <locId>` refetches one course |
+| `scripts/render.mjs` | everything in `data/` (no network) | `public/data/` | every build |
 
-No build step: Vercel serves `public/`.
+`public/data/` holds `courses.json` (the leaderboard), `c/<locId>.json` (one scorecard per course), `g/<locId>.json` (one course map, as SVG paths, per course with mapped shapes) and `s/<code>.json` (one photo and summary per species). The site never calls a third-party API when you tap.
+
+**Golf data.** For each hotspot the golf pass asks Overpass for the `leisure=golf_course` areas within 1.5 km and the golf features within 2.5 km, in one query. The course is the one whose name matches the hotspot's, else the smallest course containing the hotspot, else one whose edge is within 150 m; otherwise the course is recorded as not mapped. Neighbouring courses share fences, so each hole (`golf=hole`) and shape belongs to the smallest course containing most of its points. Shapes are simplified to 1 m. Yards come from a hole's `dist` or `dist:<tee>` tags when every hole has one with a unit (the longest set of tees wins); otherwise each hole line is measured on the map and the card says so. Overpass servers are often overloaded, so the pass uses one server at a time with exponential backoff and a `birdie-index/1.0` User-Agent, and the next run picks up where a stopped one left off.
+
+A GitHub Action runs the whole build every Monday and commits any change, which redeploys the site.
+
+Data: [eBird](https://ebird.org), Cornell Lab of Ornithology. Course maps and holes: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Bird photos and text: Wikipedia. Map tiles: OpenStreetMap.
+
+No build step: Vercel serves `public/`. `npm run dev` serves it locally.
