@@ -7,7 +7,7 @@ Live at https://birdies.alexabushanab.com
 - **Leaderboard and map** of every eBird hotspot whose name says it is a golf course (any language that spells it "golf"; disc, foot and mini golf excluded).
 - **Scorecards**: each course's 18 holes are its 18 rarest birds among golf courses worldwide, with how many courses each has been seen on.
 - **Golf details** where the course is mapped on OpenStreetMap: a yardage-book map drawn from the course's fairways, greens, tees, bunkers and water; each hole's par, yards and stroke index (tap a hole to highlight it); the hardest hole; and course totals. The scorecard becomes a real one (Hole, Par, Yds, HCP) with a rare bird on each hole. Courses without mapped holes say so; nothing is guessed.
-- **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), then step left and right through the holes or the course's full list.
+- **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), full screen, then step left and right (buttons or arrow keys) through the holes or the course's full list; Esc, the X or the back gesture return to the scorecard. It is the shared [site-viewer](https://github.com/lexabu/site-viewer), loaded from jsDelivr at a pinned tag after the leaderboard: to take a viewer fix, bump `VIEWER` in `public/bird.js`.
 - **Near me** sorts courses by distance from you.
 
 The scorecard opens the moment you tap, laid out from the leaderboard row, and fills in from small per-course files; the data starts loading when a finger or pointer lands on a row.
