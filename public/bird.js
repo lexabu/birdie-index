@@ -7,7 +7,7 @@ import { $, dataUrl, el, getJson, prefetch } from "./shared.js";
 
 // Loaded alongside the leaderboard, never in its way: nothing at boot waits
 // on it. A pinned version; bump it to take a viewer fix.
-const VIEWER = "https://cdn.jsdelivr.net/gh/lexabu/site-viewer@v1.0.1/viewer.js";
+const VIEWER = "https://cdn.jsdelivr.net/gh/lexabu/site-viewer@v1.0.2/viewer.js";
 
 const speciesUrl = (code) => dataUrl(`s/${code}`);
 export const prefetchSpecies = (birds) => birds.forEach((b) => prefetch(speciesUrl(b.code)));
@@ -78,7 +78,9 @@ export const cancelBird = () => {
 // `title(i)` names the i-th bird's place in the list, like "Hole 7".
 export async function openBird(birds, at, title) {
   const mine = ++latest;
-  const timer = setTimeout(() => showStatus("Loading the bird…"), 150);
+  // Only the latest tap may show it: a cancelled tap's timer must not write
+  // into the status line of the scorecard opened after it.
+  const timer = setTimeout(() => mine === latest && showStatus("Loading the bird…"), 150);
   try {
     const viewer = await loadViewer();
     if (mine !== latest) return;
