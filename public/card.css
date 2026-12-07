@@ -1,0 +1,676 @@
+/* The Birdie Index: the cream pencil scorecard, the course's yardage-book map
+   and the bird pop-up. Board colours and fonts come from app.css. */
+
+/* ---- Scorecard dialog ---------------------------------------------------------- */
+
+dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  color-scheme: light;
+}
+
+dialog::backdrop {
+  background: rgba(6, 18, 11, 0.7);
+}
+
+.close-form {
+  position: sticky;
+  top: 0;
+  height: 0;
+  margin: 0;
+  text-align: right;
+  z-index: 1;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  margin: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card-green);
+  color: var(--card);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.scorecard {
+  padding: 22px 20px 18px;
+}
+
+.scorecard header {
+  padding-right: 44px;
+  border-bottom: 3px double var(--card-green);
+  padding-bottom: 10px;
+}
+
+.card-kicker {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+#card-name {
+  margin: 4px 0 2px;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-size: 26px;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.card-place {
+  margin: 0;
+  color: var(--muted);
+}
+
+.holes {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+}
+
+.holes th {
+  padding: 6px 6px;
+  border-bottom: 2px solid var(--card-green);
+  background: var(--card-green);
+  color: var(--card);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+/* Number columns shrink to their contents; the bird gets the rest. */
+.holes th.num {
+  width: 1%;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.holes td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--card-line);
+  vertical-align: middle;
+}
+
+.holes tr.turn td {
+  border-top: 2px solid var(--card-green);
+}
+
+.hole {
+  width: 44px;
+  text-align: center;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  color: var(--card-green);
+}
+
+.pencil {
+  font-family: "Nanum Pen Script", "Bradley Hand", cursive;
+  font-size: 25px;
+  line-height: 1.05;
+  color: var(--pencil);
+}
+
+a.pencil {
+  text-decoration: none;
+}
+
+a.pencil:hover {
+  text-decoration: underline;
+}
+
+.holes td.num {
+  width: 1%;
+  font-weight: 400;
+  font-size: 23px;
+  white-space: nowrap;
+}
+
+.sci {
+  display: block;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  border: 2px solid var(--card-green);
+}
+
+.totals div {
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.totals div + div {
+  border-left: 2px solid var(--card-green);
+}
+
+.totals span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+.totals strong {
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 38px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0 6px;
+}
+
+.card-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--card-green);
+  font-weight: 600;
+}
+
+.card-share {
+  margin: 0;
+}
+
+.card-share button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--card-green);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--card-green);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- Real scorecard: holes, par, yards, stroke index ------------------------------ */
+
+.holes tbody tr {
+  height: 48px;
+}
+
+.holes td.bird {
+  overflow-wrap: anywhere;
+}
+
+.holes th.hole {
+  text-align: center;
+}
+
+.hole-pick {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hole-pick:hover {
+  text-decoration: underline;
+}
+
+.holes tr.on td {
+  background: #eef3e4;
+}
+
+.circled {
+  display: inline-block;
+  min-width: 1.5em;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  text-align: center;
+}
+
+.holes tr.hardest .hole-pick {
+  color: var(--red);
+}
+
+.holes tfoot th,
+.holes tfoot td {
+  padding: 6px 6px;
+  border-top: 2px solid var(--card-green);
+  border-bottom: 2px solid var(--card-green);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+}
+
+.holes tfoot td.num {
+  color: var(--pencil);
+  letter-spacing: 0;
+}
+
+.holes tfoot th {
+  background: none; /* not the header's green bar, which hid the label */
+}
+
+/* Grey bars standing in for rows while the card loads. */
+.placeholder .bar {
+  display: block;
+  width: 70%;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ece6d4, #f6f1e3, #ece6d4);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.card-error {
+  margin: 12px 0;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.course-note {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.course-note:empty {
+  display: none;
+}
+
+.course-note a {
+  color: var(--card-green);
+}
+
+/* ---- Course facts and yardage-book map ---------------------------------------- */
+
+.course {
+  margin-top: 12px;
+}
+
+.course-name {
+  min-height: 1.25em; /* reserved while the card loads */
+  margin: 0 0 6px;
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--card-green);
+}
+
+.course-loops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.course-loops:empty {
+  display: none;
+}
+
+.loop {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--card-green);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--card-green);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loop[aria-pressed="true"] {
+  background: var(--card-green);
+  color: var(--card);
+}
+
+.course-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 10px;
+  border: 2px solid var(--card-green);
+}
+
+.course-facts:empty {
+  display: none;
+}
+
+.course-facts div {
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.course-facts div + div {
+  border-left: 2px solid var(--card-green);
+}
+
+.course-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--card-green);
+}
+
+.course-facts dd {
+  margin: 0;
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.course-map {
+  margin: 0;
+}
+
+#course-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72dvh;
+  border: 1px solid var(--card-line);
+  background: #f4f0e1;
+}
+
+#course-svg path {
+  stroke-linejoin: round;
+}
+
+.m-outline { fill: #e3ebd2; stroke: #9db8a3; stroke-width: 2; }
+.m-rough { fill: #d3e0bd; }
+.m-fairway { fill: #b2d495; }
+.m-water { fill: #a9cfe2; stroke: #6fa3c0; stroke-width: 2; }
+.m-bunker { fill: #f1e5bb; stroke: #cdb978; stroke-width: 1.5; }
+.m-tee { fill: #8cbf72; }
+.m-green { fill: #69ad57; stroke: #2f6b3f; stroke-width: 2; }
+
+.m-line {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.m-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 40;
+  pointer-events: stroke;
+}
+
+.m-hole {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-hole circle {
+  fill: var(--card);
+  stroke: var(--card-green);
+  stroke-width: 3;
+}
+
+.m-hole text,
+.m-north text {
+  font-family: "Zilla Slab", Georgia, serif;
+  font-weight: 700;
+  font-size: 26px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--card-green);
+  pointer-events: none;
+}
+
+.m-hole.hardest circle {
+  stroke: var(--red);
+}
+
+.picking .m-hole,
+.m-hole.other {
+  opacity: 0.3;
+}
+
+.picking .m-hole.on {
+  opacity: 1;
+}
+
+.m-hole.on .m-line {
+  stroke: var(--red);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+
+.m-hole.on circle {
+  fill: var(--red);
+  stroke: var(--red);
+}
+
+.m-hole.on text {
+  fill: var(--card);
+}
+
+.m-north path {
+  fill: var(--card-green);
+}
+
+.course-map figcaption {
+  min-height: 44px;
+  padding: 6px 0;
+  font-weight: 600;
+  color: var(--card-green);
+}
+
+/* ---- Bird pop-up ---------------------------------------------------------------- */
+
+.bird-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bird-link .pencil {
+  display: block;
+}
+
+.holes tr.has-bird {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.holes tr.has-bird:hover .pencil,
+.bird-link:focus-visible .pencil {
+  text-decoration: underline;
+}
+
+.holes tbody tr.has-bird:active td {
+  background: #eef3e4;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--card-green);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bird-dialog {
+  width: min(620px, calc(100vw - 24px));
+}
+
+.bird-photo {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  background: #e9e4d4;
+  display: grid;
+  place-items: center;
+}
+
+.bird-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.bird-photo[data-state="ready"] img {
+  opacity: 1;
+}
+
+.bird-nophoto,
+.bird-photoerror {
+  position: absolute;
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 26px;
+  color: var(--muted);
+  display: none;
+}
+
+.bird-photo[data-state="none"] .bird-nophoto,
+.bird-photo[data-state="error"] .bird-photoerror {
+  display: block;
+}
+
+.bird-info {
+  padding: 14px 20px 4px;
+}
+
+#bird-name {
+  margin: 2px 0 0;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.bird-courses {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: var(--card-green);
+}
+
+.bird-blurb {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+
+.bird-credit {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.bird-credit a {
+  color: var(--card-green);
+}
+
+.bird-nav {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 16px 16px;
+}
+
+.link-button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
+.bird-nav button {
+  min-width: 56px;
+  height: 44px;
+  border: 2px solid var(--card-green);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--card-green);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.bird-nav button:hover {
+  background: var(--card-green);
+  color: var(--card);
+}
+
+/* ---- Small screens -------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .scorecard {
+    padding: 18px 14px 14px;
+  }
+
+  .pencil {
+    font-size: 22px;
+  }
+
+  .holes td.num {
+    font-size: 20px;
+  }
+
+  .holes th,
+  .holes td {
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+
+  .course-facts div {
+    padding: 5px 6px;
+  }
+
+  .course-facts dd {
+    font-size: 24px;
+  }
+
+  /* Full-screen sheets on phones: nothing to pinch or zoom. */
+  dialog,
+  .bird-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+}

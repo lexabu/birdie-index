@@ -10,19 +10,27 @@
     <meta property="og:image" content="https://birdies.alexabushanab.com/og.png" />
     <meta name="theme-color" content="#173d26" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9B%B3%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Nanum+Pen+Script&family=IBM+Plex+Sans+Condensed:wght@400;600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" />
+    <!-- Self-hosted fonts (OFL, see /fonts/OFL.txt): no third-party request before first paint. -->
+    <link rel="preload" href="/fonts/zilla-slab-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ibm-plex-sans-condensed-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face{font-family:"IBM Plex Sans Condensed";font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-condensed-400-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+      @font-face{font-family:"IBM Plex Sans Condensed";font-weight:400;font-display:swap;src:url(/fonts/ibm-plex-sans-condensed-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+      @font-face{font-family:"IBM Plex Sans Condensed";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-sans-condensed-600-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+      @font-face{font-family:"IBM Plex Sans Condensed";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-sans-condensed-600-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+      @font-face{font-family:"Nanum Pen Script";font-weight:400;font-display:swap;src:url(/fonts/nanum-pen-script-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+      @font-face{font-family:"Zilla Slab";font-weight:700;font-display:swap;src:url(/fonts/zilla-slab-700-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+      @font-face{font-family:"Zilla Slab";font-weight:700;font-display:swap;src:url(/fonts/zilla-slab-700-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+    </style>
     <link rel="stylesheet" href="/app.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" defer></script>
-    <script src="/app.js" defer></script>
+    <link rel="stylesheet" href="/card.css" />
+    <link rel="modulepreload" href="/shared.js" />
+    <link rel="modulepreload" href="/card.js" />
+    <link rel="modulepreload" href="/bird.js" />
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main class="board">
+    <main class="board" aria-busy="true">
       <header class="board-head">
         <p class="kicker">Every golf course on eBird, ranked by</p>
         <h1>Birdies</h1>
@@ -61,7 +69,9 @@
         <p>
           Bird counts are every species ever logged at the course's <a href="https://ebird.org/hotspots">eBird hotspot</a>.
           Each scorecard's 18 holes are that course's rarest birds among golf courses worldwide. Data from
-          <a href="https://ebird.org">eBird</a>, Cornell Lab of Ornithology, refreshed weekly.
+          <a href="https://ebird.org">eBird</a>, Cornell Lab of Ornithology, refreshed weekly. Holes, par, yardage and
+          course maps from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors where
+          they have mapped the course; bird photos and text from Wikipedia.
         </p>
         <p>Made by <a href="https://www.alexabushanab.com/sites">Alex Abushanab</a>, a golfer who birds.</p>
       </footer>
@@ -69,20 +79,34 @@
 
     <dialog id="card" aria-labelledby="card-name">
       <form method="dialog" class="close-form"><button class="close" aria-label="Close">×</button></form>
-      <div class="scorecard">
+      <div class="scorecard" id="card-body" aria-busy="true">
         <header>
           <p class="card-kicker" id="card-rank"></p>
           <h2 id="card-name"></h2>
           <p class="card-place" id="card-place"></p>
         </header>
+        <section class="course" id="card-course" aria-label="The course" hidden>
+          <p class="course-name" id="course-name"></p>
+          <div class="course-loops" id="course-loops" role="group" aria-label="Courses here"></div>
+          <dl class="course-facts" id="course-facts"></dl>
+          <figure class="course-map">
+            <svg id="course-svg" role="img" aria-label="Map of the course" viewBox="0 0 1000 1000"></svg>
+            <figcaption id="course-pick" aria-live="polite"></figcaption>
+          </figure>
+        </section>
         <table class="holes">
-          <thead><tr><th>Hole</th><th>Bird</th><th class="num">Courses</th></tr></thead>
+          <thead id="card-head"></thead>
           <tbody id="card-holes"></tbody>
+          <tfoot id="card-foot"></tfoot>
         </table>
+        <p class="card-error" id="card-error" hidden>
+          This scorecard didn't load. <button id="card-retry" type="button" class="link-button">Try again</button>
+        </p>
         <div class="totals">
           <div><span>Total birds</span><strong id="card-total"></strong></div>
           <div><span>To par</span><strong id="card-par" class="under"></strong></div>
         </div>
+        <p class="course-note" id="course-note"></p>
         <p class="card-links">
           <button id="card-all" type="button" class="link-button"></button>
           <a id="card-mapslink" target="_blank" rel="noopener">Directions</a>
@@ -96,6 +120,7 @@
       <figure id="bird-figure" class="bird-photo" data-state="loading">
         <img id="bird-img" alt="" />
         <figcaption class="bird-nophoto">No photo for this one yet</figcaption>
+        <figcaption class="bird-photoerror">The photo didn't load</figcaption>
       </figure>
       <div class="bird-info">
         <p class="card-kicker" id="bird-pos"></p>
@@ -103,7 +128,7 @@
         <p class="sci" id="bird-sci"></p>
         <p class="bird-courses" id="bird-courses"></p>
         <p class="bird-blurb" id="bird-blurb"></p>
-        <p class="bird-credit"><span id="bird-credit"></span> · <a id="bird-ebird" target="_blank" rel="noopener">eBird species page</a></p>
+        <p class="bird-credit"><span id="bird-credit"></span><a id="bird-ebird" target="_blank" rel="noopener">eBird species page</a></p>
       </div>
       <nav class="bird-nav">
         <button id="bird-prev" type="button" aria-label="Previous bird">←</button>

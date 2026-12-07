@@ -1,24 +1,18 @@
 // The Birdie Index: a leaderboard of golf courses by bird species, a map, and
-// a scorecard per course. Data is built by scripts/build-data.mjs.
+// a scorecard per course (card.js) with a bird pop-up (bird.js). Data is built
+// by scripts/build-data.mjs.
+
+import { $, board, el, parClass, place, toPar } from "./shared.js";
+import { openCard, prefetchCard } from "./card.js";
 
 const PAGE = 50;
-const $ = (id) => document.getElementById(id);
 
-let data;
-let rows = []; // [id, name, country, region, lat, lng, species, rank]
 let view = [];
 let shown = PAGE;
 let origin = null; // {lat, lng} when sorted by distance
 let map;
 let markers;
-
-const toPar = (n) => {
-  const d = n - data.par;
-  return d === 0 ? "E" : d < 0 ? `+${-d}` : `−${d}`;
-};
-const parClass = (n) => (n > data.par ? "under" : n < data.par ? "over" : "");
-const regionLabel = (code) => data.regions[code] ?? "";
-const place = (r) => [regionLabel(r[3]), data.countries[r[2]]].filter(Boolean).join(", ");
+const byId = new Map();
 
 function km(a, b) {
   const rad = Math.PI / 180;
@@ -28,13 +22,21 @@ function km(a, b) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+// "18 holes · par 71" for courses with holes mapped on OpenStreetMap.
+function golfLine(r) {
+  const [holes, par, , loops] = r[7] || [0, 0, 0, 0];
+  if (loops > 1) return `${loops} courses mapped`;
+  if (!holes) return "";
+  return par ? `${holes} holes · par ${par}` : `${holes} holes mapped`;
+}
+
 // --- Filtering ---------------------------------------------------------------
 
 function applyFilters() {
   const q = $("q").value.trim().toLowerCase();
   const country = $("country").value;
   const region = $("region").value;
-  view = rows.filter(
+  view = board.rows.filter(
     (r) =>
       (!country || r[2] === country) &&
       (!region || r[3] === region) &&
@@ -49,47 +51,46 @@ function applyFilters() {
 function fillRegions() {
   const country = $("country").value;
   const select = $("region");
-  const regions = [...new Set(rows.filter((r) => r[2] === country).map((r) => r[3]))].sort();
-  select.replaceChildren(new Option("All regions", ""), ...regions.map((code) => new Option(regionLabel(code), code)));
+  const regions = [...new Set(board.rows.filter((r) => r[2] === country).map((r) => r[3]))].sort();
+  select.replaceChildren(new Option("All regions", ""), ...regions.map((code) => new Option(board.data.regions[code] ?? "", code)));
   select.hidden = !country || regions.length < 2;
 }
 
 // --- Leaderboard ---------------------------------------------------------------
 
 function renderBoard() {
-  const body = $("rows");
-  body.replaceChildren(
+  $("rows").replaceChildren(
     ...view.slice(0, shown).map((r) => {
-      const tr = document.createElement("tr");
+      const tr = el("tr");
       tr.tabIndex = 0;
       tr.dataset.id = r[0];
-      const pos = document.createElement("td");
-      pos.className = "pos";
-      pos.textContent = origin ? `${Math.round(r.km)} km` : r[7];
-      const name = document.createElement("td");
-      const slat = document.createElement("span");
-      slat.className = "slat";
-      slat.textContent = r[1];
-      name.append(slat);
-      const sub = document.createElement("span");
-      sub.className = "where";
-      sub.textContent = place(r);
-      name.append(sub);
-      const birds = document.createElement("td");
-      birds.className = "num";
-      birds.textContent = r[6];
-      const par = document.createElement("td");
-      par.className = `num ${parClass(r[6])}`;
-      par.textContent = toPar(r[6]);
-      tr.append(pos, name, birds, par);
-      tr.addEventListener("click", () => openCard(r[0]));
-      tr.addEventListener("keydown", (e) => e.key === "Enter" && openCard(r[0]));
+      const name = el("td");
+      name.append(el("span", "slat", r[1]), el("span", "where", place(r)));
+      const golf = golfLine(r);
+      if (golf) name.append(el("span", "golf-line", golf));
+      tr.append(el("td", "pos", origin ? `${Math.round(r.km)} km` : r[8]), name, el("td", "num", r[6]), el("td", `num ${parClass(r[6])}`, toPar(r[6])));
       return tr;
     }),
   );
   $("empty").hidden = view.length > 0;
   $("more").hidden = view.length <= shown;
 }
+
+// One set of listeners for all rows. The card's data starts loading as soon
+// as a finger or pointer lands on a row, before the click.
+const rowOf = (e) => byId.get(e.target.closest("tr[data-id]")?.dataset.id);
+const rowsBody = $("rows");
+rowsBody.addEventListener("click", (e) => rowOf(e) && openCard(rowOf(e)));
+// Enter opens a row's card when the key comes back up, so neither that press
+// nor a held key's repeats go on to click the card's Close button, which has
+// the focus once the card opens. The key must have gone down on the same row.
+let entered = null;
+rowsBody.addEventListener("keydown", (e) => e.key === "Enter" && !e.repeat && (entered = rowOf(e)));
+rowsBody.addEventListener("keyup", (e) => {
+  if (e.key === "Enter" && entered && entered === rowOf(e)) openCard(entered);
+  entered = null;
+});
+for (const type of ["pointerdown", "mouseover", "focusin"]) rowsBody.addEventListener(type, (e) => rowOf(e) && prefetchCard(rowOf(e)), { passive: true });
 
 $("more").addEventListener("click", () => {
   shown += PAGE;
@@ -98,8 +99,35 @@ $("more").addEventListener("click", () => {
 
 // --- Map -----------------------------------------------------------------------
 
-function ensureMap() {
-  if (map || !window.L) return;
+// Leaflet is only needed on the Map tab, so it loads the first time the tab
+// opens instead of holding up the leaderboard.
+const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min";
+let leaflet;
+function loadLeaflet() {
+  leaflet ??= new Promise((resolve, reject) => {
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${LEAFLET}.css`, crossOrigin: "anonymous" });
+    css.integrity = "sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb";
+    const js = Object.assign(document.createElement("script"), { src: `${LEAFLET}.js`, crossOrigin: "anonymous", onload: resolve });
+    js.integrity = "sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO";
+    js.onerror = () => {
+      leaflet = null;
+      reject(new Error("Leaflet didn't load"));
+    };
+    document.head.append(css, js);
+  });
+  return leaflet;
+}
+
+async function ensureMap() {
+  if (map) return;
+  try {
+    await loadLeaflet();
+  } catch {
+    $("map").textContent = "The map didn't load. Switch tabs to try again.";
+    return;
+  }
+  if (map) return;
+  $("map").replaceChildren();
   map = L.map("map", { worldCopyJump: true }).setView([30, -40], 2);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -111,32 +139,33 @@ function ensureMap() {
 function renderMap() {
   if (!map) return;
   markers.clearLayers();
-  const max = rows[0]?.[6] ?? 1;
+  const max = board.rows[0]?.[6] ?? 1;
   for (const r of view) {
     L.circleMarker([r[4], r[5]], {
       radius: 3 + 9 * Math.sqrt(r[6] / max),
       color: "#0e2b19",
       weight: 1,
-      fillColor: r[6] > data.par ? "#c8102e" : "#2f6b3f",
+      fillColor: r[6] > board.data.par ? "#c8102e" : "#2f6b3f",
       fillOpacity: 0.75,
     })
       .bindTooltip(`${r[1]} · ${r[6]} birds`)
-      .on("click", () => openCard(r[0]))
+      .on("mouseover", () => prefetchCard(r))
+      .on("click", () => openCard(r))
       .addTo(markers);
   }
-  if (view.length && view.length < rows.length) {
+  if (view.length && view.length < board.rows.length) {
     map.fitBounds(L.latLngBounds(view.map((r) => [r[4], r[5]])), { padding: [24, 24], maxZoom: 11 });
   }
 }
 
-function showTab(which) {
+async function showTab(which) {
   const isMap = which === "map";
   $("tab-board").setAttribute("aria-selected", String(!isMap));
   $("tab-map").setAttribute("aria-selected", String(isMap));
   $("view-board").hidden = isMap;
   $("view-map").hidden = !isMap;
   if (isMap) {
-    ensureMap();
+    await ensureMap();
     map?.invalidateSize();
     renderMap();
   }
@@ -144,158 +173,6 @@ function showTab(which) {
 
 $("tab-board").addEventListener("click", () => showTab("board"));
 $("tab-map").addEventListener("click", () => showTab("map"));
-
-// --- Scorecard -----------------------------------------------------------------
-
-const card = $("card");
-
-async function openCard(id) {
-  const res = await fetch(`/data/c/${id}.json`);
-  if (!res.ok) return;
-  const c = await res.json();
-  const byCode = new Map(c.birds.map((b) => [b.code, b]));
-  const holes = c.holes.map((code) => byCode.get(code));
-  $("card-rank").textContent = `No. ${c.rank} of ${rows.length.toLocaleString()} courses`;
-  $("card-name").textContent = c.name;
-  $("card-place").textContent = [regionLabel(c.region), c.country].filter(Boolean).join(", ");
-  $("card-holes").replaceChildren(
-    ...holes.map((h, i) => {
-      const tr = document.createElement("tr");
-      if (i === 9) tr.className = "turn";
-      const hole = document.createElement("td");
-      hole.className = "hole";
-      hole.textContent = i + 1;
-      const bird = document.createElement("td");
-      const link = document.createElement("button");
-      link.type = "button";
-      link.className = "pencil bird-link";
-      link.textContent = h.name;
-      link.addEventListener("click", () => openBird(holes, i, `Hole ${i + 1}`));
-      const sci = document.createElement("span");
-      sci.className = "sci";
-      sci.textContent = h.sci;
-      bird.append(link, sci);
-      const n = document.createElement("td");
-      n.className = "num pencil";
-      n.textContent = h.courses === 1 ? "only here" : h.courses;
-      tr.append(hole, bird, n);
-      return tr;
-    }),
-  );
-  $("card-total").textContent = c.species;
-  $("card-par").textContent = toPar(c.species);
-  $("card-par").className = parClass(c.species);
-  $("card-all").textContent = `See all ${c.birds.length} birds`;
-  $("card-all").onclick = () => openBird(c.birds, 0, "All birds");
-  $("card-mapslink").href = `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
-  history.replaceState(null, "", `#${c.id}`);
-  if (!card.open) card.showModal();
-}
-
-card.addEventListener("click", (e) => e.target === card && card.close());
-card.addEventListener("close", () => history.replaceState(null, "", location.pathname + location.search));
-$("card-copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    $("card-copy").textContent = "Copied";
-  } catch {
-    $("card-copy").textContent = location.href;
-  }
-  setTimeout(() => ($("card-copy").textContent = "Copy link to this card"), 2000);
-});
-
-// --- Bird pop-up ------------------------------------------------------------------
-// Steps through whichever list it was opened from: the 18 holes or the
-// course's full list. Photo and blurb come from Wikipedia's page summary,
-// looked up by scientific name.
-
-const birdDialog = $("bird");
-let birdList = [];
-let birdIndex = 0;
-let birdLabel = "";
-const summaries = new Map();
-
-function summary(sci) {
-  if (!summaries.has(sci)) {
-    summaries.set(
-      sci,
-      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sci)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
-    );
-  }
-  return summaries.get(sci);
-}
-
-// Wikimedia only renders standard thumbnail widths (330, 500, 960...).
-const largerThumb = (url) => url.replace(/\/\d+px-/, "/500px-");
-
-async function showBird() {
-  const b = birdList[birdIndex];
-  $("bird-pos").textContent = `${birdLabel} · ${birdIndex + 1} of ${birdList.length}`;
-  $("bird-name").textContent = b.name;
-  $("bird-sci").textContent = b.sci;
-  $("bird-courses").textContent =
-    b.courses === 1 ? "Seen on no other golf course in the world" : `Seen on ${b.courses.toLocaleString()} golf courses worldwide`;
-  $("bird-ebird").href = `https://ebird.org/species/${b.code}`;
-  const img = $("bird-img");
-  const figure = $("bird-figure");
-  figure.dataset.state = "loading";
-  img.removeAttribute("src");
-  img.alt = b.name;
-  $("bird-blurb").textContent = "";
-  $("bird-credit").textContent = "";
-  const shown = b;
-  const s = await summary(b.sci);
-  if (birdList[birdIndex] !== shown) return;
-  if (s?.thumbnail?.source) {
-    // 500px fails for originals narrower than that; the API's own thumbnail
-    // always exists, so retry with it before giving up.
-    const sources = [largerThumb(s.thumbnail.source), s.thumbnail.source];
-    img.onload = () => (figure.dataset.state = "ready");
-    img.onerror = () => {
-      sources.shift();
-      if (sources.length && birdList[birdIndex] === shown) img.src = sources[0];
-      else figure.dataset.state = "none";
-    };
-    img.src = sources[0];
-  } else {
-    figure.dataset.state = "none";
-  }
-  $("bird-blurb").textContent = s?.extract ?? "";
-  if (s?.content_urls?.desktop?.page) {
-    const a = document.createElement("a");
-    a.href = s.content_urls.desktop.page;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = "Wikipedia";
-    $("bird-credit").append("Photo and text: ", a);
-  }
-  const next = birdList[(birdIndex + 1) % birdList.length];
-  summary(next.sci).then((n) => n?.thumbnail?.source && (new Image().src = largerThumb(n.thumbnail.source)));
-}
-
-function openBird(list, index, label) {
-  birdList = list;
-  birdIndex = index;
-  birdLabel = label;
-  showBird();
-  if (!birdDialog.open) birdDialog.showModal();
-}
-
-function stepBird(delta) {
-  birdIndex = (birdIndex + delta + birdList.length) % birdList.length;
-  showBird();
-}
-
-$("bird-prev").addEventListener("click", () => stepBird(-1));
-$("bird-next").addEventListener("click", () => stepBird(1));
-birdDialog.addEventListener("click", (e) => e.target === birdDialog && birdDialog.close());
-document.addEventListener("keydown", (e) => {
-  if (!birdDialog.open) return;
-  if (e.key === "ArrowLeft") stepBird(-1);
-  if (e.key === "ArrowRight") stepBird(1);
-});
 
 // --- Near me -------------------------------------------------------------------
 
@@ -324,13 +201,30 @@ $("near").addEventListener("click", () => {
 
 // --- Boot ----------------------------------------------------------------------
 
+// The leaderboard is always checked with the server (it is small and names
+// the build every other data file is fetched from); a file this code can't
+// read says so instead of showing an empty board.
+async function loadBoard() {
+  try {
+    const res = await fetch("/data/courses.json", { cache: "no-cache" });
+    const data = res.ok && (await res.json());
+    if (data?.build) return data;
+  } catch {}
+  document.querySelector(".board").setAttribute("aria-busy", "false");
+  $("empty").textContent = "The leaderboard didn't load. Refresh the page to try again.";
+  $("empty").hidden = false;
+  return null;
+}
+
 async function main() {
-  data = await (await fetch("/data/courses.json")).json();
-  rows = data.rows.map((r, i) => [...r, i + 1]);
+  board.data = await loadBoard();
+  if (!board.data) return;
+  board.rows = board.data.rows.map((r, i) => [...r, i + 1]);
+  for (const r of board.rows) byId.set(r[0], r);
   const select = $("country");
-  const byCount = Object.entries(data.countries).sort((a, b) => a[1].localeCompare(b[1]));
-  select.append(...byCount.map(([code, name]) => new Option(name, code)));
-  $("stats").textContent = `${rows.length.toLocaleString()} courses in ${byCount.length} countries · updated ${data.built}`;
+  const byName = Object.entries(board.data.countries).sort((a, b) => a[1].localeCompare(b[1]));
+  select.append(...byName.map(([code, name]) => new Option(name, code)));
+  $("stats").textContent = `${board.rows.length.toLocaleString()} courses in ${byName.length} countries · updated ${board.data.built}`;
 
   $("q").addEventListener("input", applyFilters);
   select.addEventListener("change", () => {
@@ -339,9 +233,10 @@ async function main() {
   });
   $("region").addEventListener("change", applyFilters);
   applyFilters();
+  document.querySelector(".board").setAttribute("aria-busy", "false");
 
-  const id = location.hash.slice(1);
-  if (id) openCard(id);
+  const linked = byId.get(location.hash.slice(1));
+  if (linked) openCard(linked);
 }
 
 main();

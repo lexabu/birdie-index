@@ -1,4 +1,4 @@
-name: Refresh eBird data
+name: Refresh data
 
 on:
   schedule:
@@ -21,20 +21,27 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Build data from eBird
+      # eBird every week; Wikipedia only for species it hasn't seen; each
+      # course's OpenStreetMap holes once a month, a time-boxed batch per run.
+      # JOB_MAX_MINUTES bounds every pass, request and retry, leaving 25 of
+      # the 355 minutes to check out, render and commit.
+      - name: Build data
         env:
           EBIRD_API_KEY: ${{ secrets.EBIRD_API_KEY }}
-          MAX_MINUTES: "300"
+          JOB_MAX_MINUTES: "330"
+          MAX_MINUTES: "240"
+          WIKI_MAX_MINUTES: "20"
+          GOLF_MAX_MINUTES: "45"
         run: node scripts/build-data.mjs
       - name: Commit if changed
         run: |
-          git add public/data data/lists
+          git add public/data data
           if git diff --cached --quiet; then
             echo "No changes"
             exit 0
           fi
           git config user.name "birdie-index-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh eBird data"
+          git commit -m "Refresh data"
           git pull --rebase
           git push

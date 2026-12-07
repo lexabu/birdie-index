@@ -47,6 +47,18 @@ select {
   font: inherit;
 }
 
+/* No double-tap zoom delay on anything tappable. */
+button,
+a,
+select,
+input,
+summary,
+.leaders tbody tr,
+.holes tr.has-bird,
+.m-hole {
+  touch-action: manipulation;
+}
+
 .board {
   width: min(980px, 100%);
   margin: 0 auto;
@@ -152,6 +164,12 @@ h1 {
   color: var(--slat);
 }
 
+/* Until the leaderboard arrives, hold its space so the footer starts below
+   the fold instead of jumping down when the rows land. */
+.board[aria-busy="true"] #view-board {
+  min-height: 150vh;
+}
+
 [role="tabpanel"] {
   border: 2px solid var(--board-line);
   border-radius: 0 6px 6px 6px;
@@ -243,6 +261,17 @@ h1 {
   color: var(--muted);
 }
 
+.golf-line {
+  display: block;
+  margin-top: 2px;
+  font-family: "IBM Plex Sans Condensed", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--card-green);
+}
+
 .num {
   width: 84px;
   text-align: right;
@@ -295,328 +324,6 @@ h1 {
   margin: 0 0 10px;
 }
 
-/* ---- Scorecard dialog ---------------------------------------------------------- */
-
-dialog {
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
-  color-scheme: light;
-}
-
-dialog::backdrop {
-  background: rgba(6, 18, 11, 0.7);
-}
-
-.close-form {
-  position: sticky;
-  top: 0;
-  height: 0;
-  margin: 0;
-  text-align: right;
-  z-index: 1;
-}
-
-.close {
-  width: 44px;
-  height: 44px;
-  margin: 6px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--card-green);
-  color: var(--card);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.scorecard {
-  padding: 22px 20px 18px;
-}
-
-.scorecard header {
-  padding-right: 44px;
-  border-bottom: 3px double var(--card-green);
-  padding-bottom: 10px;
-}
-
-.card-kicker {
-  margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--card-green);
-  font-weight: 600;
-}
-
-#card-name {
-  margin: 4px 0 2px;
-  font-family: "Zilla Slab", Georgia, serif;
-  font-size: 26px;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
-
-.card-place {
-  margin: 0;
-  color: var(--muted);
-}
-
-.holes {
-  width: 100%;
-  margin-top: 10px;
-  border-collapse: collapse;
-}
-
-.holes th {
-  padding: 6px 6px;
-  border-bottom: 2px solid var(--card-green);
-  background: var(--card-green);
-  color: var(--card);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-align: left;
-}
-
-.holes th.num {
-  width: auto;
-  font-size: 12px;
-  text-align: right;
-}
-
-.holes td {
-  padding: 3px 6px;
-  border-bottom: 1px solid var(--card-line);
-  vertical-align: middle;
-}
-
-.holes tr.turn td {
-  border-top: 2px solid var(--card-green);
-}
-
-.hole {
-  width: 44px;
-  text-align: center;
-  font-family: "Zilla Slab", Georgia, serif;
-  font-weight: 700;
-  color: var(--card-green);
-}
-
-.pencil {
-  font-family: "Nanum Pen Script", "Bradley Hand", cursive;
-  font-size: 25px;
-  line-height: 1.05;
-  color: var(--pencil);
-}
-
-a.pencil {
-  text-decoration: none;
-}
-
-a.pencil:hover {
-  text-decoration: underline;
-}
-
-.holes td.num {
-  width: auto;
-  font-weight: 400;
-  font-size: 23px;
-}
-
-.sci {
-  display: block;
-  font-size: 12px;
-  font-style: italic;
-  color: var(--muted);
-}
-
-.totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 12px;
-  border: 2px solid var(--card-green);
-}
-
-.totals div {
-  padding: 8px 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.totals div + div {
-  border-left: 2px solid var(--card-green);
-}
-
-.totals span {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--card-green);
-  font-weight: 600;
-}
-
-.totals strong {
-  font-family: "Nanum Pen Script", cursive;
-  font-size: 38px;
-  line-height: 1;
-  font-weight: 400;
-}
-
-.card-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 14px 0 6px;
-}
-
-.card-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--card-green);
-  font-weight: 600;
-}
-
-.card-share {
-  margin: 0;
-}
-
-.card-share button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 2px solid var(--card-green);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--card-green);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* ---- Bird pop-up ---------------------------------------------------------------- */
-
-.bird-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.bird-link:hover {
-  text-decoration: underline;
-}
-
-.link-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--card-green);
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.bird-dialog {
-  width: min(620px, calc(100vw - 24px));
-}
-
-.bird-photo {
-  position: relative;
-  margin: 0;
-  aspect-ratio: 4 / 3;
-  background: #e9e4d4;
-  display: grid;
-  place-items: center;
-}
-
-.bird-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.bird-photo[data-state="ready"] img {
-  opacity: 1;
-}
-
-.bird-nophoto {
-  position: absolute;
-  font-family: "Nanum Pen Script", cursive;
-  font-size: 26px;
-  color: var(--muted);
-  display: none;
-}
-
-.bird-photo[data-state="none"] .bird-nophoto {
-  display: block;
-}
-
-.bird-info {
-  padding: 14px 20px 4px;
-}
-
-#bird-name {
-  margin: 2px 0 0;
-  font-size: 40px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.bird-courses {
-  margin: 8px 0 0;
-  font-weight: 600;
-  color: var(--card-green);
-}
-
-.bird-blurb {
-  margin: 8px 0 0;
-  line-height: 1.5;
-}
-
-.bird-credit {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.bird-credit a {
-  color: var(--card-green);
-}
-
-.bird-nav {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 16px 16px;
-}
-
-.bird-nav button {
-  min-width: 56px;
-  height: 44px;
-  border: 2px solid var(--card-green);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--card-green);
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.bird-nav button:hover {
-  background: var(--card-green);
-  color: var(--card);
-}
-
 /* ---- Small screens -------------------------------------------------------------- */
 
 @media (max-width: 640px) {
@@ -652,19 +359,6 @@ a.pencil:hover {
 
   .leaders td {
     padding: 7px 6px;
-  }
-
-  .scorecard {
-    padding: 18px 14px 14px;
-  }
-
-  .pencil {
-    font-size: 22px;
-  }
-
-  .holes td.num {
-    width: 64px;
-    font-size: 20px;
   }
 }
 
