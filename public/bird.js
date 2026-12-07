@@ -1,15 +1,13 @@
-// Bird pop-up: steps through whichever list it was opened from (a card's holes
-// or the course's full list). Photo and text come from /data/s/<code>.json,
-// built from Wikipedia ahead of time, so a tap never waits on a third party.
+// Bird pop-up: the shared full-screen site-viewer, stepping through whichever
+// list it was opened from (a card's holes or the course's full list). Photo
+// and text come from /data/s/<code>.json, built from Wikipedia ahead of time,
+// so a tap never waits on a third party.
 
-import { $, dataUrl, getJson, prefetch } from "./shared.js";
+import { $, dataUrl, el, getJson, prefetch } from "./shared.js";
 
-const dialog = $("bird");
-const figure = $("bird-figure");
-const img = $("bird-img");
-let list = [];
-let index = 0;
-let title = () => "";
+// Loaded alongside the leaderboard, never in its way: nothing at boot waits
+// on it. A pinned version; bump it to take a viewer fix.
+const VIEWER = "https://cdn.jsdelivr.net/gh/lexabu/site-viewer@v1.0.2/viewer.js";
 
 const speciesUrl = (code) => dataUrl(`s/${code}`);
 export const prefetchSpecies = (birds) => birds.forEach((b) => prefetch(speciesUrl(b.code)));
@@ -18,79 +16,91 @@ export const prefetchSpecies = (birds) => birds.forEach((b) => prefetch(speciesU
 export function warmBird(bird) {
   getJson(speciesUrl(bird.code))
     .then((s) => s.img && (new Image().src = s.img))
-    .catch(() => {}); // a warm-up only; showBird reports failures
+    .catch(() => {}); // a warm-up only; the pop-up reports failures
 }
 
-async function showBird() {
-  const b = list[index];
-  $("bird-pos").textContent = title(index);
-  $("bird-name").textContent = b.name;
-  $("bird-sci").textContent = b.sci;
-  $("bird-courses").textContent =
-    b.courses === 1 ? "Seen on no other golf course in the world" : `Seen on ${b.courses.toLocaleString()} golf courses worldwide`;
-  $("bird-ebird").href = `https://ebird.org/species/${b.code}`;
-  figure.dataset.state = "loading";
-  img.onload = img.onerror = null;
-  img.removeAttribute("src");
-  img.alt = b.name;
-  $("bird-blurb").textContent = "";
-  $("bird-credit").replaceChildren();
+let titleOf = () => "";
+
+async function render(b, view) {
+  view.kicker.textContent = titleOf(view.index);
+  view.title.textContent = b.name;
+  const courses = b.courses === 1 ? "Seen on no other golf course in the world" : `Seen on ${b.courses.toLocaleString()} golf courses worldwide`;
+  const blurb = el("p", "bird-blurb");
+  const credit = el("p", "bird-credit");
+  const ebird = el("a", "", "eBird species page");
+  ebird.href = `https://ebird.org/species/${b.code}`;
+  ebird.target = "_blank";
+  ebird.rel = "noopener";
+  credit.append(ebird);
+  view.body.append(el("p", "sci", b.sci), el("p", "bird-courses", courses), blurb, credit);
 
   let s;
   try {
     s = await getJson(speciesUrl(b.code));
   } catch {
-    if (list[index] === b) figure.dataset.state = "error";
-    return;
+    return view.error();
   }
-  if (list[index] !== b) return;
-  // The neighbours' photos start downloading only once this one is in, so on
-  // a slow connection they never compete with the photo being looked at.
-  const warmNeighbours = () => {
-    warmBird(list[(index + 1) % list.length]);
-    warmBird(list[(index - 1 + list.length) % list.length]);
-  };
-  if (s.img) {
-    img.onload = () => {
-      figure.dataset.state = "ready";
-      warmNeighbours();
-    };
-    img.onerror = () => (figure.dataset.state = "error");
-    img.src = s.img;
-  } else {
-    figure.dataset.state = "none";
-    warmNeighbours();
-  }
-  $("bird-blurb").textContent = s.text ?? "";
+  view.image(s.img, b.name);
+  blurb.textContent = s.text ?? "";
   if (s.page) {
-    const a = document.createElement("a");
-    a.href = s.page;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.textContent = "Wikipedia";
-    $("bird-credit").append("Photo and text: ", a, " · ");
+    const wiki = el("a", "", "Wikipedia");
+    wiki.href = s.page;
+    wiki.target = "_blank";
+    wiki.rel = "noopener";
+    credit.prepend("Photo and text: ", wiki, " · ");
   }
 }
 
-// `titleOf(i)` names the i-th bird's place in the list, like "Hole 7".
-export function openBird(birds, at, titleOf) {
-  list = birds;
-  index = at;
-  title = titleOf;
-  showBird();
-  if (!dialog.open) dialog.showModal();
+// A failed load is forgotten, so the next tap tries again.
+let viewerLoad = null;
+function loadViewer() {
+  viewerLoad ??= import(VIEWER)
+    .then(async ({ createViewer, ready }) => {
+      await ready();
+      return createViewer({ name: "bird", render, warm: warmBird });
+    })
+    .catch((err) => {
+      viewerLoad = null;
+      throw err;
+    });
+  return viewerLoad;
+}
+loadViewer().catch(() => {}); // a head start; a tap reports failures
+
+// Every tap and every scorecard change bumps this, so a viewer that loads
+// late opens only for the latest tap on the scorecard that is still showing.
+let latest = 0;
+export const cancelBird = () => {
+  latest++;
+  showStatus(null);
+};
+
+// `title(i)` names the i-th bird's place in the list, like "Hole 7".
+export async function openBird(birds, at, title) {
+  const mine = ++latest;
+  // Only the latest tap may show it: a cancelled tap's timer must not write
+  // into the status line of the scorecard opened after it.
+  const timer = setTimeout(() => mine === latest && showStatus("Loading the bird…"), 150);
+  try {
+    const viewer = await loadViewer();
+    if (mine !== latest) return;
+    showStatus(null);
+    titleOf = title;
+    viewer.open(birds, at);
+  } catch {
+    if (mine === latest) showStatus("The bird didn't load.", () => openBird(birds, at, title));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-function step(delta) {
-  index = (index + delta + list.length) % list.length;
-  showBird();
+function showStatus(text, retry) {
+  const status = $("bird-status");
+  status.hidden = !text;
+  status.textContent = text ?? "";
+  if (!retry) return;
+  const again = el("button", "link-button", "Tap to try again");
+  again.type = "button";
+  again.addEventListener("click", retry);
+  status.append(" ", again);
 }
-
-$("bird-prev").addEventListener("click", () => step(-1));
-$("bird-next").addEventListener("click", () => step(1));
-dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
-document.addEventListener("keydown", (e) => {
-  if (!dialog.open) return;
-  if (e.key === "ArrowLeft") step(-1);
-  if (e.key === "ArrowRight") step(1);
-});

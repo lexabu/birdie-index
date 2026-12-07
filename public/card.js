@@ -4,7 +4,7 @@
 // fills in from the course's c/ and g/ data files.
 
 import { $, board, dataUrl, el, getJson, parClass, place, prefetch, toPar } from "./shared.js";
-import { openBird, prefetchSpecies, warmBird } from "./bird.js";
+import { cancelBird, openBird, prefetchSpecies, warmBird } from "./bird.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const LAYERS = ["outline", "rough", "fairway", "water", "bunker", "tee", "green"];
@@ -311,6 +311,7 @@ export async function openCard(row) {
   const id = row[0];
   const mine = { row, card: null, rare: [], loop: 0, selected: null };
   current = mine;
+  cancelBird(); // a bird still loading for the last card stays shut
   skeleton(row);
   history.replaceState(null, "", `#${id}`);
   if (!dialog.open) dialog.showModal();
@@ -362,6 +363,7 @@ function mapError(text, retry) {
 dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
 dialog.addEventListener("close", () => {
   current = null;
+  cancelBird();
   history.replaceState(null, "", location.pathname + location.search);
 });
 $("card-copy").addEventListener("click", async () => {

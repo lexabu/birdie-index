@@ -535,103 +535,86 @@ a.pencil:hover {
   cursor: pointer;
 }
 
-.bird-dialog {
-  width: min(620px, calc(100vw - 24px));
-}
-
-.bird-photo {
-  position: relative;
-  margin: 0;
-  aspect-ratio: 4 / 3;
-  background: #e9e4d4;
-  display: grid;
-  place-items: center;
-}
-
-.bird-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.bird-photo[data-state="ready"] img {
-  opacity: 1;
-}
-
-.bird-nophoto,
-.bird-photoerror {
-  position: absolute;
-  font-family: "Nanum Pen Script", cursive;
-  font-size: 26px;
-  color: var(--muted);
-  display: none;
-}
-
-.bird-photo[data-state="none"] .bird-nophoto,
-.bird-photo[data-state="error"] .bird-photoerror {
-  display: block;
-}
-
-.bird-info {
-  padding: 14px 20px 4px;
-}
-
-#bird-name {
-  margin: 2px 0 0;
-  font-size: 40px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.bird-courses {
-  margin: 8px 0 0;
-  font-weight: 600;
-  color: var(--card-green);
-}
-
-.bird-blurb {
-  margin: 8px 0 0;
-  line-height: 1.5;
-}
-
-.bird-credit {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.bird-credit a {
-  color: var(--card-green);
-}
-
-.bird-nav {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 16px 16px;
-}
-
 .link-button:disabled {
   color: var(--muted);
   text-decoration: none;
   cursor: default;
 }
 
-.bird-nav button {
-  min-width: 56px;
-  height: 44px;
-  border: 2px solid var(--card-green);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--card-green);
-  font-size: 20px;
-  cursor: pointer;
+/* Shown at the foot of the scorecard while a tapped bird's viewer is still
+   loading, or if it didn't load. */
+.bird-status {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--card-green);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
 }
 
-.bird-nav button:hover {
-  background: var(--card-green);
-  color: var(--card);
+/* The pop-up itself is the shared site-viewer (viewer.css): its theme, then
+   the bird details inside it. */
+.sv-bird {
+  --sv-bg: var(--card);
+  --sv-ink: var(--ink);
+  --sv-muted: var(--muted);
+  --sv-media-bg: #e9e4d4;
+  --sv-caption: var(--muted);
+  --sv-width: 620px;
+  --sv-details-height: min(15rem, 42dvh);
+  --sv-button-bg: transparent;
+  --sv-button-ink: var(--card-green);
+  --sv-button-border: var(--card-green);
+  --sv-button-hover-bg: var(--card-green);
+  --sv-button-hover-ink: var(--card);
+  --sv-radius: 4px;
+  --sv-close-bg: var(--card-green);
+  --sv-close-ink: var(--card);
+}
+
+.sv-bird .sv-media figcaption {
+  font-family: "Nanum Pen Script", cursive;
+  font-size: 26px;
+}
+
+.sv-bird .sv-kicker {
+  margin: 0;
+  letter-spacing: 0.12em;
+  color: var(--card-green);
+}
+
+.sv-bird .sv-title {
+  margin: 2px 0 0;
+  font-family: "Nanum Pen Script", "Bradley Hand", cursive;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--pencil);
+}
+
+.sv-bird .sv-body p {
+  margin: 8px 0 0;
+}
+
+.bird-courses {
+  font-weight: 600;
+  color: var(--card-green);
+}
+
+.bird-blurb {
+  line-height: 1.5;
+}
+
+.bird-credit {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.bird-credit a {
+  color: var(--card-green);
 }
 
 /* ---- Small screens -------------------------------------------------------------- */
@@ -664,8 +647,7 @@ a.pencil:hover {
   }
 
   /* Full-screen sheets on phones: nothing to pinch or zoom. */
-  dialog,
-  .bird-dialog {
+  dialog {
     width: 100%;
     max-width: 100%;
     height: 100%;
