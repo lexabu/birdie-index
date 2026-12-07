@@ -3,9 +3,15 @@
 
 export const $ = (id) => document.getElementById(id);
 
-// board.rows: [id, name, country, region, lat, lng, species, golf, rank]
-// where golf is 0 or [mapped holes, par or 0, map height / width or 0].
+// board.data is /data/courses.json. board.rows are its rows with each
+// course's rank appended at boot: [id, name, country, region, lat, lng,
+// species, golf, rank], where golf is 0 or [first loop's holes, its par or 0,
+// map height / width or 0, number of loops].
 export const board = { data: null, rows: [] };
+
+// A course, map or species file from the same build as the leaderboard, so a
+// cached copy from an earlier build is never used with this one.
+export const dataUrl = (file) => `/data/${file}.json?v=${board.data.build}`;
 
 export const toPar = (n) => {
   const d = n - board.data.par;

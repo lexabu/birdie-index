@@ -18,12 +18,14 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DATA, deadline, readJson, sleep, today } from "./lib/util.mjs";
+import { DATA, backoff, deadline, readJson, sleep, timeout, today } from "./lib/util.mjs";
 
 const LISTS = path.join(DATA, "lists");
 const KEY = process.env.EBIRD_API_KEY;
 const API = "https://api.ebird.org/v2";
-const outOfTime = deadline("MAX_MINUTES", 300);
+// Lists stop 15 minutes before the job's end, leaving time for region names
+// and the passes after this one.
+const outOfTime = deadline("MAX_MINUTES", 300, 15);
 
 if (!KEY) throw new Error("EBIRD_API_KEY is not set");
 
@@ -35,15 +37,21 @@ const NOT_GOLF = /disc\s*golf|frisbee\s*golf|frolf|mini(ature)?[\s-]*golf|foot\s
 const isCourse = (h) => GOLF.test(h.locName) && !NOT_GOLF.test(h.locName) && !h.locName.startsWith("*") && h.numSpeciesAllTime > 0;
 
 // One request at a time. On 429 back off and retry: eBird refills its allowance
-// slowly, so waiting is the only way through.
+// slowly, so waiting is the only way through, until the job runs out of time.
 async function api(urlPath) {
   for (let attempt = 0; ; attempt++) {
     await sleep(500);
-    const res = await fetch(`${API}${urlPath}`, { headers: { "X-eBirdApiToken": KEY } });
-    if (res.ok) return res.json();
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= 30) throw new Error(`${res.status} ${urlPath}`);
-    await sleep(res.status === 429 ? 15_000 : 5_000 * (attempt + 1));
+    let status;
+    try {
+      const res = await fetch(`${API}${urlPath}`, { headers: { "X-eBirdApiToken": KEY }, signal: timeout(120_000) });
+      if (res.ok) return await res.json();
+      status = res.status;
+    } catch (e) {
+      status = e.name; // a timeout or dropped connection
+    }
+    const retryable = typeof status !== "number" || status === 429 || status >= 500;
+    if (!retryable || attempt >= 30) throw new Error(`${status} ${urlPath}`);
+    await backoff(status === 429 ? 15_000 : 5_000 * (attempt + 1));
   }
 }
 
@@ -62,14 +70,21 @@ const withList = [];
 const species = {};
 let fetched = 0;
 let stale = 0;
+let stopped = false; // after a list fails, the rest wait for the next run
 for (const course of courses) {
   const file = path.join(LISTS, `${course.locId}.json`);
   let saved = await readJson(file);
-  if (saved?.count !== course.numSpeciesAllTime && !outOfTime()) {
-    const codes = await api(`/product/spplist/${course.locId}`);
-    saved = { count: course.numSpeciesAllTime, codes };
-    await writeFile(file, JSON.stringify(saved));
-    if (++fetched % 50 === 0) console.log(`  fetched ${fetched} species lists`);
+  if (saved?.count !== course.numSpeciesAllTime && !stopped && !outOfTime()) {
+    try {
+      const codes = await api(`/product/spplist/${course.locId}`);
+      saved = { count: course.numSpeciesAllTime, codes };
+      await writeFile(file, JSON.stringify(saved));
+      if (++fetched % 50 === 0) console.log(`  fetched ${fetched} species lists`);
+    } catch (e) {
+      console.log(`  species lists stopped: ${e.message}`);
+      stopped = true;
+      stale++;
+    }
   } else if (saved?.count !== course.numSpeciesAllTime) {
     stale++;
   }
@@ -80,10 +95,18 @@ for (const course of courses) {
 console.log(`fetched ${fetched}, ${stale} left for the next run`);
 
 // Region names (Texas, not US-TX) for the countries that have a course.
+// A country whose names don't load keeps last run's, rather than losing the
+// lists this run fetched.
 const courseCountries = [...new Set(withList.map((h) => h.countryCode))].sort();
+const savedRegions = (await readJson(path.join(DATA, "ebird.json")))?.regions ?? {};
 const regions = {};
 for (const country of courseCountries) {
-  for (const r of await api(`/ref/region/list/subnational1/${country}`)) regions[r.code] = r.name;
+  try {
+    for (const r of await api(`/ref/region/list/subnational1/${country}`)) regions[r.code] = r.name;
+  } catch (e) {
+    console.log(`  regions of ${country}: ${e.message}; keeping the saved names`);
+    for (const [code, name] of Object.entries(savedRegions)) if (code.startsWith(`${country}-`)) regions[code] = name;
+  }
 }
 
 // Hotspots are arrays to keep the file small:

@@ -2,7 +2,7 @@
 // or the course's full list). Photo and text come from /data/s/<code>.json,
 // built from Wikipedia ahead of time, so a tap never waits on a third party.
 
-import { $, getJson, prefetch } from "./shared.js";
+import { $, dataUrl, getJson, prefetch } from "./shared.js";
 
 const dialog = $("bird");
 const figure = $("bird-figure");
@@ -11,7 +11,7 @@ let list = [];
 let index = 0;
 let title = () => "";
 
-const speciesUrl = (code) => `/data/s/${code}.json`;
+const speciesUrl = (code) => dataUrl(`s/${code}`);
 export const prefetchSpecies = (birds) => birds.forEach((b) => prefetch(speciesUrl(b.code)));
 
 // Starts the photo download for a bird about to be shown.

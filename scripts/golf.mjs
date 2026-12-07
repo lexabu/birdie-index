@@ -16,7 +16,7 @@
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { DATA, OUT, USER_AGENT, deadline, readJson, sleep, today, writeJson } from "./lib/util.mjs";
+import { DATA, OUT, USER_AGENT, backoff, deadline, readJson, sleep, timeout, today, writeJson } from "./lib/util.mjs";
 import { inOuters, isClosed, joinRings, metres, metresToRing, ringArea, simplify, toPoints } from "./lib/geo.mjs";
 
 const GOLF = path.join(DATA, "golf");
@@ -27,7 +27,10 @@ const FEATURE_RADIUS = 2500; // metres from the hotspot to look for holes and sh
 const NEAR_ENOUGH = 150; // metres outside a course boundary a hotspot may sit
 const DETAIL = 1; // metres; shapes are simplified to this before saving
 const LAYERS = { green: "green", tee: "tee", fairway: "fairway", bunker: "bunker", rough: "rough", water_hazard: "water", lateral_water_hazard: "water" };
-const HOLE_TAGS = /^(ref|par|handicap|name|dist(:.+)?)$/;
+const HOLE_TAGS = /^(ref|par|handicap|name|golf:course|dist(:.+)?)$/;
+// A hotspot named for a course that is gone ("formerly Palo Duro Creek Golf
+// Course", "Old East Golf Course") is only matched to a course by name.
+const FORMER = /\b(former(ly)?|old|closed|abandoned|defunct|disused|reclaimed)\b/i;
 const outOfTime = deadline("GOLF_MAX_MINUTES", 30);
 
 // --- Overpass -------------------------------------------------------------------
@@ -49,7 +52,7 @@ async function overpass(body) {
         method: "POST",
         headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(240_000),
+        signal: timeout(240_000),
       });
       const text = await res.text();
       if (!res.ok) problem = `HTTP ${res.status}`;
@@ -66,7 +69,7 @@ async function overpass(body) {
     const wait = Math.min(120, 5 * 2 ** (attempt - 1));
     endpoint = (endpoint + 1) % ENDPOINTS.length;
     console.log(`    ${problem}; retrying in ${wait}s on ${new URL(ENDPOINTS[endpoint]).host}`);
-    await sleep(wait * 1000);
+    await backoff(wait * 1000);
   }
 }
 
@@ -104,7 +107,8 @@ const words = (name) =>
 
 // The course a hotspot is on: a course whose name matches the hotspot's,
 // else the smallest course containing the point, else one whose edge is
-// within NEAR_ENOUGH. Anything further away is a different course.
+// within NEAR_ENOUGH. Anything further away is a different course, and a
+// hotspot for a former course takes no course by position.
 function chooseCourse(courses, pt, hotspotName) {
   const want = words(hotspotName);
   const scored = courses.map((c) => ({
@@ -115,6 +119,7 @@ function chooseCourse(courses, pt, hotspotName) {
   }));
   const named = scored.filter((s) => s.shared > 0).sort((a, b) => b.shared - a.shared || b.inside - a.inside || a.dist - b.dist);
   if (named.length) return named[0].c;
+  if (FORMER.test(hotspotName.split("--").at(-1))) return "former";
   const inside = scored.filter((s) => s.inside).sort((a, b) => a.c.area - b.c.area);
   if (inside.length) return inside[0].c;
   const near = scored.filter((s) => s.dist <= NEAR_ENOUGH).sort((a, b) => a.dist - b.dist);
@@ -135,6 +140,7 @@ async function fetchCourse([locId, hotspotName, , , lat, lng]) {
     .map((c) => ({ ...c, area: Math.max(...c.polygons.map((p) => ringArea(p[0]))) }))
     .sort((a, b) => a.area - b.area);
   const course = chooseCourse(courses, pt, hotspotName);
+  if (course === "former") return { fetched: today(), status: "former" };
   if (!course) return { fetched: today(), status: "no-course" };
 
   // A course reaching past the feature radius gets its shapes again by bbox.

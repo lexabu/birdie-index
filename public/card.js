@@ -1,9 +1,9 @@
 // Scorecard: a course's rarest birds and, where OpenStreetMap has the course
 // mapped, its real holes (par, yards, stroke index) beside a drawn
 // yardage-book map. It opens at once, laid out from the leaderboard row, and
-// fills in from /data/c/<id>.json and /data/g/<id>.json.
+// fills in from the course's c/ and g/ data files.
 
-import { $, board, el, getJson, parClass, place, prefetch, toPar } from "./shared.js";
+import { $, board, dataUrl, el, getJson, parClass, place, prefetch, toPar } from "./shared.js";
 import { openBird, prefetchSpecies, warmBird } from "./bird.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -12,8 +12,8 @@ const dialog = $("card");
 const svg = $("course-svg");
 let current = null; // { row, card, rare, loop, selected } for the card on screen
 
-const cardUrl = (id) => `/data/c/${id}.json`;
-const mapUrl = (id) => `/data/g/${id}.json`;
+const cardUrl = (id) => dataUrl(`c/${id}`);
+const mapUrl = (id) => dataUrl(`g/${id}`);
 const golfOf = (row) => row[7] || [0, 0, 0, 0]; // [first loop's holes, its par, map height / width, loops]
 
 export function prefetchCard(row) {
@@ -125,14 +125,22 @@ const loopOf = (golf, i) => golf.loops.findIndex((_, k) => i < loopStart(golf, k
 const loopLabel = (loop, k) => `${loop.name ?? `Course ${String.fromCharCode(65 + k)}`} · ${loop.holes.length} holes`;
 const total = (xs) => (xs.includes(null) ? "–" : xs.reduce((a, b) => a + b, 0));
 const yardsText = (loop, yds) => `${loop.measured ? "≈" : ""}${yds.toLocaleString()}`;
+// A loop missing holes (`of`) or mixing courses has subtotals, not a course's totals.
+const partial = (loop) => Boolean(loop.of || loop.mixed);
+// The stroke-index 1 hole, when exactly one hole has it.
+const hardestOf = (loop) => {
+  const ones = loop.holes.filter((h) => h.hcp === 1);
+  return ones.length === 1 ? ones[0] : null;
+};
 
 function golfTable(loop, offset, rare) {
   const paired = rare.slice(0, loop.holes.length);
   const title = (j) => `Hole ${loop.holes[j].n}`;
+  const hardest = hardestOf(loop);
   $("card-holes").replaceChildren(
     ...loop.holes.map((hole, j) => {
       const tr = el("tr", j === 9 ? "turn" : "");
-      if (hole.hcp === 1) tr.classList.add("hardest");
+      if (hole === hardest) tr.classList.add("hardest");
       const number = el("td", "hole");
       const pick = el("button", "hole-pick", hole.n);
       pick.type = "button";
@@ -140,7 +148,7 @@ function golfTable(loop, offset, rare) {
       pick.addEventListener("click", () => select(offset + j, true));
       number.append(pick);
       const hcp = el("td", "num pencil");
-      hcp.append(el("span", hole.hcp === 1 ? "circled" : "", hole.hcp ?? "–"));
+      hcp.append(el("span", hole === hardest ? "circled" : "", hole.hcp ?? "–"));
       tr.append(number, el("td", "num pencil", hole.par ?? "–"), el("td", "num pencil", hole.yds), hcp);
       birdCell(tr, paired[j], () => openBird(paired, j, title));
       return tr;
@@ -148,31 +156,40 @@ function golfTable(loop, offset, rare) {
   );
   const sum = el("tr");
   const yards = loop.holes.reduce((a, h) => a + h.yds, 0);
-  sum.append(el("th", "hole", "Total"), el("td", "num pencil", total(loop.holes.map((h) => h.par))), el("td", "num pencil", yardsText(loop, yards)), el("td"), el("td"));
+  sum.append(el("th", "hole", partial(loop) ? "Mapped" : "Total"), el("td", "num pencil", total(loop.holes.map((h) => h.par))), el("td", "num pencil", yardsText(loop, yards)), el("td"), el("td"));
   $("card-foot").replaceChildren(sum);
 }
 
 function courseFacts(loop) {
-  const hardest = loop.holes.find((h) => h.hcp === 1);
+  const hardest = hardestOf(loop);
   $("course-facts").replaceChildren(
-    fact("Holes", loop.holes.length),
+    fact(partial(loop) ? "Mapped" : "Holes", loop.holes.length),
     fact("Par", total(loop.holes.map((h) => h.par))),
     fact("Yards", yardsText(loop, loop.holes.reduce((a, h) => a + h.yds, 0))),
-    fact("Hardest", hardest ? `No. ${hardest.n}` : "Not mapped"),
+    fact("Hardest", hardest ? `No. ${hardest.n}` : loop.mixed ? "–" : "Not mapped"),
   );
 }
 
 const NOTES = {
   unchecked: "Holes, par and yardage come from OpenStreetMap and are added a batch of courses at a time; this course hasn't been looked up yet.",
   "no-course": "OpenStreetMap has no golf course mapped at this spot, so there are no holes, par or yardage to show.",
+  former: "This spot's name says its golf course has closed, so no course is shown for it, even where OpenStreetMap has another one nearby.",
   "no-holes": "OpenStreetMap has this course's shape but none of its holes, so there is no par or yardage to show.",
   unnumbered: "OpenStreetMap has this course's holes drawn but not numbered, so there is no par or yardage to show.",
 };
 
+// Why the totals cover only some holes, when they do.
+function subtotalNote(loop) {
+  const n = loop.holes.length;
+  if (loop.mixed) return `OpenStreetMap has ${n} holes here from more than one course but doesn't say which course each hole belongs to, so they are listed together and the totals add up all ${n}. `;
+  if (loop.of) return `OpenStreetMap has ${n} of this course's ${loop.of} holes mapped, so par and yards add up those ${n} only. `;
+  return "";
+}
+
 function courseNote(golf, loop) {
   const note = $("course-note");
   const yards = loop && (loop.measured ? "Yards are measured along each hole as drawn on the map, so they are approximate." : `Yards are from the ${loop.tee ? `${loop.tee} tees` : "course's tees"}.`);
-  note.replaceChildren(NOTES[golf.status] ?? yards);
+  note.replaceChildren(NOTES[golf.status] ?? subtotalNote(loop) + yards);
   if (golf.map) {
     const a = el("a", "", "OpenStreetMap");
     a.href = "https://www.openstreetmap.org/copyright";
@@ -244,7 +261,7 @@ function drawMap(map, golf) {
     if (!hole) return;
     line.append(svgEl("path", { class: "m-hit", d: h.d }));
     const [x, y] = h.at;
-    const label = svgEl("g", { class: hole.hcp === 1 ? "m-hole m-label hardest" : "m-hole m-label", "data-i": i });
+    const label = svgEl("g", { class: hole === hardestOf(golf.loops[loopOf(golf, i)]) ? "m-hole m-label hardest" : "m-hole m-label", "data-i": i });
     label.append(svgEl("circle", { cx: x, cy: y, r: 22 }), Object.assign(svgEl("text", { x, y }), { textContent: hole.n }));
     labels.append(label);
   });
@@ -279,7 +296,7 @@ function select(i, fromCard) {
   markMap();
   const hole = flat(golf)[i];
   const parts = [`Hole ${hole.n}`, `Par ${hole.par ?? "–"}`, `${yardsText(golf.loops[k], hole.yds)} yds`, `HCP ${hole.hcp ?? "–"}`];
-  $("course-pick").textContent = parts.join(" · ") + (hole.hcp === 1 ? ", the hardest hole" : "");
+  $("course-pick").textContent = parts.join(" · ") + (hole === hardestOf(golf.loops[k]) ? ", the hardest hole" : "");
   if (fromCard) $("card-course").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
@@ -298,29 +315,47 @@ export async function openCard(row) {
   history.replaceState(null, "", `#${id}`);
   if (!dialog.open) dialog.showModal();
 
+  // A file this code can't read (one from another build) is fixed by
+  // reloading, which fetches the newest leaderboard and its build's files; a
+  // failed request just asks again.
   const mapRequest = golfOf(row)[2] ? getJson(mapUrl(id)) : null;
+  let card;
   try {
-    mine.card = await getJson(cardUrl(id));
+    card = await getJson(cardUrl(id));
   } catch {
-    if (current === mine) showError(row);
+    if (current === mine) showError(() => openCard(row));
     return;
   }
   if (current !== mine) return;
-  fill(mine.card);
+  if (!card.golf) return showError(() => location.reload());
+  mine.card = card;
+  fill(card);
   if (!mapRequest) return;
+  let map;
   try {
-    const map = await mapRequest;
-    if (current === mine) drawMap(map, mine.card.golf);
+    map = await mapRequest;
   } catch {
-    if (current === mine) $("course-pick").textContent = "The course map didn't load. Close and reopen the card to try again.";
+    if (current === mine) mapError("The course map didn't load.", () => openCard(row));
+    return;
   }
+  if (current !== mine) return;
+  // The map's holes pair with the card's by position, so they must be one build's.
+  if (map.w !== card.golf.map?.[0] || map.h !== card.golf.map?.[1]) return mapError("The course map is out of date.", () => location.reload());
+  drawMap(map, card.golf);
 }
 
-function showError(row) {
+function showError(retry) {
   $("card-holes").replaceChildren();
   $("card-error").hidden = false;
-  $("card-retry").onclick = () => openCard(row);
+  $("card-retry").onclick = retry;
   $("card-body").setAttribute("aria-busy", "false");
+}
+
+function mapError(text, retry) {
+  const button = el("button", "link-button", "Try again");
+  button.type = "button";
+  button.onclick = retry;
+  $("course-pick").replaceChildren(`${text} `, button);
 }
 
 dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());

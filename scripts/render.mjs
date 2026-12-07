@@ -7,12 +7,17 @@
 // Reads data/ebird.json and data/lists/ (scripts/ebird.mjs),
 // data/species-wiki.json (scripts/wiki.mjs) and data/golf/ (scripts/golf.mjs).
 // Writes:
-//   courses.json    the leaderboard
+//   courses.json    the leaderboard, and the build id of the files below
 //   c/<locId>.json  one scorecard per course: birds, and holes where mapped
 //   g/<locId>.json  one course map per course with mapped shapes
 //   s/<code>.json   Wikipedia photo and summary per species
+//
+// The site asks for c/, g/ and s/ files with ?v=<build id>, a hash of their
+// contents, so a browser never pairs this week's code or leaderboard with
+// last week's cached files, and an unchanged rebuild keeps the same id.
 
-import { mkdir, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DATA, OUT, readJson, writeJson } from "./lib/util.mjs";
 import { course } from "./lib/course-map.mjs";
@@ -47,6 +52,13 @@ for (const dir of ["c", "g", "s"]) {
   await mkdir(path.join(OUT, dir), { recursive: true });
 }
 
+const build = createHash("sha256");
+async function emit(file, value) {
+  const text = JSON.stringify(value);
+  build.update(`${file}\n${text}\n`);
+  await writeFile(path.join(OUT, file), text);
+}
+
 const rows = [];
 const golfCounts = {};
 for (const [i, { h, count }] of ranked.entries()) {
@@ -64,10 +76,10 @@ for (const [i, { h, count }] of ranked.entries()) {
   // Golf details: "unchecked" until scripts/golf.mjs has looked the course up.
   const osm = await readJson(path.join(DATA, "golf", `${locId}.json`));
   const { card: golf, map } = osm ? course(osm) : { card: { status: "unchecked" }, map: null };
-  if (map) await writeJson(path.join(OUT, "g", `${locId}.json`), map);
+  if (map) await emit(`g/${locId}.json`, map);
   golfCounts[golf.status] = (golfCounts[golf.status] ?? 0) + 1;
 
-  await writeJson(path.join(OUT, "c", `${locId}.json`), {
+  await emit(`c/${locId}.json`, {
     id: locId,
     name,
     country: ebird.countries[countryCode] ?? countryCode,
@@ -87,9 +99,11 @@ for (const [i, { h, count }] of ranked.entries()) {
   // [locId, name, countryCode, subnational1Code, lat, lng, species, golf]
   // where golf is 0, or [first loop's holes, its total par or 0, map
   // height / width or 0, number of loops], so the scorecard can lay itself
-  // out before its file arrives.
-  const first = golf.loops?.[0].holes ?? [];
-  const par = first.length && first.every((x) => x.par !== null) ? first.reduce((s, x) => s + x.par, 0) : 0;
+  // out before its file arrives. Par is 0 unless the loop is a whole course.
+  const loop = golf.loops?.[0];
+  const first = loop?.holes ?? [];
+  const whole = loop && !loop.of && !loop.mixed && first.every((x) => x.par !== null);
+  const par = whole ? first.reduce((s, x) => s + x.par, 0) : 0;
   const shape = golf.map ? +(golf.map[1] / golf.map[0]).toFixed(3) : 0;
   const golfRow = golf.map ? [first.length, par, shape, golf.loops?.length ?? 0] : 0;
   rows.push([locId, name, countryCode, region, +lat.toFixed(4), +lng.toFixed(4), count, golfRow]);
@@ -99,13 +113,14 @@ for (const [i, { h, count }] of ranked.entries()) {
 let noLookup = 0;
 for (const code of coursesWith.keys()) {
   if (!(code in wiki)) noLookup++;
-  await writeJson(path.join(OUT, "s", `${code}.json`), wiki[code] ?? {});
+  await emit(`s/${code}.json`, wiki[code] ?? {});
 }
 
 // Region names for the countries that have a course on the board.
 const boardCountries = new Set(rows.map((r) => r[2]));
 await writeJson(path.join(OUT, "courses.json"), {
   built: ebird.fetched,
+  build: build.digest("hex").slice(0, 12),
   par: PAR,
   regions: Object.fromEntries(Object.entries(ebird.regions).filter(([code]) => boardCountries.has(code.split("-")[0]))),
   countries: Object.fromEntries([...boardCountries].map((c) => [c, ebird.countries[c] ?? c])),

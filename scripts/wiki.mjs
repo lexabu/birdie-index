@@ -11,7 +11,7 @@
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DATA, USER_AGENT, deadline, readJson, sleep } from "./lib/util.mjs";
+import { DATA, USER_AGENT, backoff, deadline, readJson, timeout } from "./lib/util.mjs";
 
 const FILE = path.join(DATA, "species-wiki.json");
 const WORKERS = 4;
@@ -29,6 +29,7 @@ async function summary(sci) {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sci)}`, {
       headers: { "User-Agent": USER_AGENT },
+      signal: timeout(30_000),
     });
     if (res.status === 404) return null;
     if (res.ok) {
@@ -37,7 +38,7 @@ async function summary(sci) {
       return { img: photo(s), text: s.extract, page: s.content_urls.desktop.page };
     }
     if ((res.status !== 429 && res.status < 500) || attempt >= 5) throw new Error(`${res.status} for ${sci}`);
-    await sleep(2000 * 2 ** attempt);
+    await backoff(2000 * 2 ** attempt);
   }
 }
 

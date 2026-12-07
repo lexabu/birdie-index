@@ -36,35 +36,86 @@ function yardage(holes) {
   return { tee: null, measured: true, yds: holes.map((h) => Math.round(lineYards(h.line))) };
 }
 
+const number = (h) => whole(h.tags.ref);
+const unique = (holes) => new Set(holes.map(number)).size === holes.length;
+const STRAYS = 3; // fewer extra copies of hole numbers than this are mapping slips
+const CLEAR = 300; // metres a walk must beat every other pairing by to be trusted
+
 // Holes split into loops: separate courses sharing one course area, like two
-// 18s or an 18 and a par-3 nine. Without repeated hole numbers there is one
-// loop. Otherwise each hole joins the loop whose last hole's green is nearest
-// its tee, the walk a golfer makes.
-function loops(numbered) {
-  const number = (h) => whole(h.tags.ref);
+// 18s or an 18 and a par-3 nine. Nothing is guessed: holes go to a course by
+// their golf:course tag or a name like "Lakes 7"; failing that, each hole
+// joins the loop whose last green is nearest its tee, the walk a golfer makes,
+// but only when every other pairing is a clearly longer walk. Otherwise the
+// holes stay together on one card, marked `mixed`. Returns [{ name, holes, mixed? }].
+function split(numbered) {
   const sorted = [...numbered].sort((a, b) => number(a) - number(b));
-  if (new Set(sorted.map(number)).size === sorted.length) return [sorted];
-  const chains = [];
-  for (const n of [...new Set(sorted.map(number))]) {
-    const holes = sorted.filter((h) => number(h) === n);
-    const open = chains.filter((c) => number(c.at(-1)) < n);
-    const pairs = holes.flatMap((h) => open.map((c) => ({ c, h, d: metres(c.at(-1).line.at(-1), h.line[0]) }))).sort((a, b) => a.d - b.d);
-    const used = new Set();
-    for (const { c, h } of pairs) {
-      if (used.has(c) || used.has(h)) continue;
-      c.push(h);
-      used.add(c).add(h);
-    }
-    for (const h of holes) if (!used.has(h)) chains.push([h]);
-  }
-  return chains.sort((a, b) => b.length - a.length);
+  // A hole or two mapped twice (Cornell has two 17ths) is a slip, not a
+  // course: the extra copies stay on the map and off the card.
+  const copies = new Map();
+  for (const h of sorted) copies.set(number(h), (copies.get(number(h)) ?? 0) + 1);
+  const fewest = Math.min(...copies.values());
+  const seen = new Map();
+  const extra = sorted.filter((h) => seen.set(number(h), (seen.get(number(h)) ?? 0) + 1).get(number(h)) > fewest);
+  const holes = extra.length < STRAYS ? sorted.filter((h) => !extra.includes(h)) : sorted;
+  if (unique(holes)) return [{ name: null, holes }];
+  const named = byCourseTag(holes);
+  if (named) return named;
+  const { chains, margin } = walk(holes);
+  return margin < CLEAR ? [{ name: null, holes, mixed: true }] : chains.map((c) => ({ name: null, holes: c }));
 }
 
-// A loop's name, when most of its holes are named like "Lakes 7".
-function loopName(holes) {
-  const prefixes = holes.map((h) => /^(.*\S)\s+\d+$/.exec(h.tags.name ?? "")?.[1]).filter(Boolean);
-  const top = [...new Set(prefixes)].map((p) => [p, prefixes.filter((x) => x === p).length]).sort((a, b) => b[1] - a[1])[0];
-  return top && top[1] * 2 >= holes.length ? top[0] : null;
+// Loops from golf:course tags or names like "Lakes 7". A hole with neither
+// joins the one course missing its number; any other doubt gives null.
+function byCourseTag(holes) {
+  const key = (h) => h.tags["golf:course"]?.trim() || /^(.*\S)\s+\d+$/.exec(h.tags.name ?? "")?.[1];
+  const groups = new Map();
+  for (const h of holes.filter(key)) groups.set(key(h), [...(groups.get(key(h)) ?? []), h]);
+  if (groups.size < 2) return null;
+  for (const h of holes.filter((x) => !key(x))) {
+    const lacking = [...groups.values()].filter((g) => !g.some((x) => number(x) === number(h)));
+    if (lacking.length !== 1) return null;
+    lacking[0].push(h);
+  }
+  const loops = [...groups].map(([name, g]) => ({ name, holes: g.sort((a, b) => number(a) - number(b)) }));
+  return loops.every((l) => unique(l.holes)) ? loops.sort((a, b) => b.holes.length - a.holes.length) : null;
+}
+
+// Chains holes green to tee, nearest first, and reports the margin: how much
+// further the shortest other pairing at any step would have walked.
+function walk(holes) {
+  const chains = [];
+  let margin = Infinity;
+  for (const n of new Set(holes.map(number))) {
+    const these = holes.filter((h) => number(h) === n);
+    const open = chains.filter((c) => number(c.at(-1)) < n);
+    const d = (c, h) => metres(c.at(-1).line.at(-1), h.line[0]);
+    const pairs = these.flatMap((h) => open.map((c) => ({ c, h, d: d(c, h) }))).sort((a, b) => a.d - b.d);
+    const chosen = [];
+    const used = new Set();
+    for (const p of pairs) {
+      if (used.has(p.c) || used.has(p.h)) continue;
+      chosen.push(p);
+      used.add(p.c).add(p.h);
+    }
+    for (const a of chosen) {
+      for (const c of open.filter((o) => o !== a.c)) {
+        const b = chosen.find((x) => x.c === c);
+        margin = Math.min(margin, b ? d(c, a.h) + d(a.c, b.h) - a.d - b.d : d(c, a.h) - a.d);
+      }
+    }
+    for (const { c, h } of chosen) c.push(h);
+    for (const h of these) if (!used.has(h)) chains.push([h]);
+  }
+  return { chains: chains.sort((a, b) => b.length - a.length), margin };
+}
+
+// How many holes the course has when a loop is missing some (9 or 18, by its
+// highest number), else null.
+function missing(holes) {
+  const ns = holes.map(number);
+  const top = Math.max(...ns);
+  const of = top <= 9 ? 9 : top <= 18 ? 18 : top;
+  return ns.length === of && ns.every((n, i) => n === i + 1) ? null : of;
 }
 
 // --- Map ------------------------------------------------------------------------
@@ -150,23 +201,30 @@ function draw(golf, holes) {
 
 // { card, map }: `card` goes into the course's scorecard file, `map` (or null)
 // into its own file, loaded when the scorecard opens. The map's holes are the
-// card's holes loop by loop, then any unnumbered holes, which are drawn only.
+// card's holes loop by loop, then the holes that are drawn only (unnumbered
+// ones and stray copies).
 export function course(golf) {
-  if (golf.status === "no-course") return { card: { status: "no-course" }, map: null };
-  const numbered = golf.holes.filter((h) => whole(h.tags.ref) !== null);
-  const grouped = numbered.length ? loops(numbered) : [];
-  const unnumbered = golf.holes.filter((h) => whole(h.tags.ref) === null);
-  const drawn = [...grouped.flat(), ...unnumbered];
+  if (!golf.holes) return { card: { status: golf.status }, map: null }; // no-course or former
+  const numbered = golf.holes.filter((h) => number(h) !== null);
+  const grouped = numbered.length ? split(numbered) : [];
+  const onCard = grouped.flatMap((l) => l.holes);
+  const drawn = [...onCard, ...golf.holes.filter((h) => !onCard.includes(h))];
   const map = drawn.length || Object.keys(golf.shapes).length ? draw(golf, drawn) : null;
   const status = numbered.length ? "mapped" : golf.holes.length ? "unnumbered" : "no-holes";
   const card = { status, name: golf.course.name, map: map && [map.w, map.h] };
   if (grouped.length) {
-    card.loops = grouped.map((holes) => {
+    // `of`: the course's hole count when some are missing, so the card can say
+    // its totals are for the mapped holes only; `mixed`: holes of more than
+    // one course that couldn't be told apart.
+    card.loops = grouped.map(({ name, holes, mixed }) => {
       const { tee, measured, yds } = yardage(holes);
+      const of = mixed ? null : missing(holes);
       return {
-        name: loopName(holes),
+        name,
         tee,
         measured,
+        ...(of && { of }),
+        ...(mixed && { mixed }),
         holes: holes.map((h, i) => ({ n: h.tags.ref.trim(), par: whole(h.tags.par), yds: yds[i], hcp: whole(h.tags.handicap) })),
       };
     });

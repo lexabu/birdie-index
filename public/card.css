@@ -270,6 +270,10 @@ a.pencil:hover {
   letter-spacing: 0;
 }
 
+.holes tfoot th {
+  background: none; /* not the header's green bar, which hid the label */
+}
+
 /* Grey bars standing in for rows while the card loads. */
 .placeholder .bar {
   display: block;
@@ -383,7 +387,6 @@ a.pencil:hover {
   font-family: "Nanum Pen Script", cursive;
   font-size: 28px;
   line-height: 1;
-  white-space: nowrap;
 }
 
 .course-map {

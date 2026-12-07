@@ -27,7 +27,7 @@ function golfLine(r) {
   const [holes, par, , loops] = r[7] || [0, 0, 0, 0];
   if (loops > 1) return `${loops} courses mapped`;
   if (!holes) return "";
-  return `${holes} holes${par ? ` · par ${par}` : ""}`;
+  return par ? `${holes} holes · par ${par}` : `${holes} holes mapped`;
 }
 
 // --- Filtering ---------------------------------------------------------------
@@ -81,7 +81,15 @@ function renderBoard() {
 const rowOf = (e) => byId.get(e.target.closest("tr[data-id]")?.dataset.id);
 const rowsBody = $("rows");
 rowsBody.addEventListener("click", (e) => rowOf(e) && openCard(rowOf(e)));
-rowsBody.addEventListener("keydown", (e) => e.key === "Enter" && rowOf(e) && openCard(rowOf(e)));
+// Enter opens a row's card when the key comes back up, so neither that press
+// nor a held key's repeats go on to click the card's Close button, which has
+// the focus once the card opens. The key must have gone down on the same row.
+let entered = null;
+rowsBody.addEventListener("keydown", (e) => e.key === "Enter" && !e.repeat && (entered = rowOf(e)));
+rowsBody.addEventListener("keyup", (e) => {
+  if (e.key === "Enter" && entered && entered === rowOf(e)) openCard(entered);
+  entered = null;
+});
 for (const type of ["pointerdown", "mouseover", "focusin"]) rowsBody.addEventListener(type, (e) => rowOf(e) && prefetchCard(rowOf(e)), { passive: true });
 
 $("more").addEventListener("click", () => {
@@ -193,15 +201,24 @@ $("near").addEventListener("click", () => {
 
 // --- Boot ----------------------------------------------------------------------
 
+// The leaderboard is always checked with the server (it is small and names
+// the build every other data file is fetched from); a file this code can't
+// read says so instead of showing an empty board.
+async function loadBoard() {
+  try {
+    const res = await fetch("/data/courses.json", { cache: "no-cache" });
+    const data = res.ok && (await res.json());
+    if (data?.build) return data;
+  } catch {}
+  document.querySelector(".board").setAttribute("aria-busy", "false");
+  $("empty").textContent = "The leaderboard didn't load. Refresh the page to try again.";
+  $("empty").hidden = false;
+  return null;
+}
+
 async function main() {
-  const res = await fetch("/data/courses.json");
-  if (!res.ok) {
-    document.querySelector(".board").setAttribute("aria-busy", "false");
-    $("empty").textContent = "The leaderboard didn't load. Refresh the page to try again.";
-    $("empty").hidden = false;
-    return;
-  }
-  board.data = await res.json();
+  board.data = await loadBoard();
+  if (!board.data) return;
   board.rows = board.data.rows.map((r, i) => [...r, i + 1]);
   for (const r of board.rows) byId.set(r[0], r);
   const select = $("country");
