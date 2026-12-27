@@ -6,6 +6,9 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { ROOT } from "./lib/util.mjs";
+import { writeAnalyticsConfig } from "./write-analytics-config.mjs";
+
+await writeAnalyticsConfig();
 
 const PUBLIC = path.join(ROOT, "public");
 const PORT = Number(process.env.PORT ?? 8766);

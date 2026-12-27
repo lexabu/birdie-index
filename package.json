@@ -5,7 +5,8 @@
   "scripts": {
     "data": "node scripts/build-data.mjs",
     "pages": "node scripts/pages.mjs",
+    "build": "node scripts/write-analytics-config.mjs",
     "test": "node scripts/check-seo.mjs",
-    "dev": "node scripts/serve.mjs"
+    "dev": "node scripts/write-analytics-config.mjs && node scripts/serve.mjs"
   }
 }

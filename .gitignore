@@ -2,6 +2,8 @@ node_modules
 .cache
 .vercel
 .env*
+!.env.example
+public/analytics-config.js
 .DS_Store
 .build.log
 .build.done

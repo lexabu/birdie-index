@@ -125,10 +125,8 @@ function nearbyLinks(rows, index) {
 }
 
 function analyticsTags() {
-  return `    <script>
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>`;
+  return `    <script src="/analytics-config.js"></script>
+    <script type="module" src="/analytics.js"></script>`;
 }
 
 function pageShell({ title, description, canonical, body, extraHead = "", bodyAttrs = "" }) {

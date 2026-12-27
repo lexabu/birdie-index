@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy · The Birdie Index</title>
-    <meta name="description" content="How The Birdie Index handles visits, Near me, and cookieless analytics. No personal data is collected." />
+    <meta name="description" content="How The Birdie Index handles visits, Near me, and PostHog analytics. No personal data is collected." />
     <link rel="canonical" href="https://birdies.alexabushanab.com/privacy" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Privacy · The Birdie Index" />
-    <meta property="og:description" content="How The Birdie Index handles visits, Near me, and cookieless analytics." />
+    <meta property="og:description" content="How The Birdie Index handles visits, Near me, and PostHog analytics." />
     <meta property="og:url" content="https://birdies.alexabushanab.com/privacy" />
     <meta property="og:image" content="https://birdies.alexabushanab.com/og.png" />
     <meta name="theme-color" content="#173d26" />
@@ -19,10 +19,8 @@
       @font-face{font-family:"Zilla Slab";font-weight:700;font-display:swap;src:url(/fonts/zilla-slab-700-latin.woff2) format("woff2")}
     </style>
     <link rel="stylesheet" href="/app.css" />
-    <script>
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>
+    <script src="/analytics-config.js"></script>
+    <script type="module" src="/analytics.js"></script>
   </head>
   <body>
     <article class="course-doc privacy">
@@ -34,9 +32,9 @@
       <p>Near me asks the browser for your location so the list can be sorted by distance. The coordinates stay in the browser. They are not sent to this site, stored, or included in analytics.</p>
 
       <h2>Analytics</h2>
-      <p>This site uses Vercel Web Analytics, which is cookieless. It records aggregated page views and a few anonymous events: opening a course, using Near me, and opening the map. Course events include only the public eBird hotspot id. Events do not include your location, search text, or any other personal data.</p>
-      <p>Vercel’s analytics documentation describes the service as collecting a hashed visit identifier, the page URL, referrer, coarse location derived from the request (such as country), and device or browser type, for aggregate statistics. Visitor hashes are discarded after 24 hours. See <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics privacy</a>.</p>
-      <p>Analytics starts only after it is enabled for this site in Vercel.</p>
+      <p>This site uses PostHog for anonymous visit counts. PostHog keeps an anonymous ID in the browser’s local storage so repeat visits can be counted. The site does not call identify, and events are not tied to a name, email, or account.</p>
+      <p>When analytics is configured, PostHog records page views, the referring page, UTM campaign tags from the URL, and a few anonymous events: opening a course, using Near me, opening the map, and copying a course link. Course events include only the public eBird hotspot id. Events do not include your location, search text, or any other personal data. Autocapture, session recording, surveys, and heatmaps are turned off. The site also asks PostHog not to store the visitor IP address.</p>
+      <p>Analytics stays off unless the host supplies the PostHog project key and host. See <a href="https://posthog.com/privacy">PostHog privacy</a>.</p>
 
       <h2>Other requests</h2>
       <p>The leaderboard loads course data from this site. The map tab loads map tiles from OpenStreetMap. The bird pop-up loads a viewer script from jsDelivr. Those services see the usual request data, such as IP address, needed to deliver the files.</p>

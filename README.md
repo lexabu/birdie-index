@@ -34,6 +34,6 @@ A GitHub Action runs the whole build every Monday and commits any change, which 
 
 Data: [eBird](https://ebird.org), Cornell Lab of Ornithology. Course maps and holes: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Bird photos and text: Wikipedia. Map tiles: OpenStreetMap.
 
-Visitor counts use cookieless Vercel Web Analytics (page views, plus anonymous events for opening a course, Near me, and the map). Near me stays in the browser. See `/privacy`. Enabling Web Analytics in the Vercel dashboard is a separate step.
+Visitor counts use PostHog. The public project key and host come from `POSTHOG_KEY` and `POSTHOG_HOST`; `npm run build` writes them to git-ignored `public/analytics-config.js`. If either variable is unset, analytics stays off and the site still works. Events carry `app: "birdie-index"`. Autocapture, session recording, surveys, and heatmaps are off. Near me stays in the browser. See `/privacy`. Adding those variables in Vercel is a separate hosting step.
 
-No compile step: Vercel serves `public/`. After changing course data, run `node scripts/render.mjs` so the HTML pages and sitemap stay in sync. `npm test` checks that every course has a page and a sitemap entry. `npm run dev` serves the site locally, including clean course URLs.
+Vercel runs `npm run build`, then serves `public/`. After changing course data, run `node scripts/render.mjs` so the HTML pages and sitemap stay in sync. `npm test` checks that every course has a page and a sitemap entry. `npm run dev` writes the analytics config and serves the site locally, including clean course URLs.

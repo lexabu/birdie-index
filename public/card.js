@@ -374,7 +374,9 @@ dialog.addEventListener("close", () => {
   else history.replaceState(null, "", "/");
 });
 $("card-copy").addEventListener("click", async () => {
-  const href = current?.row?.[0] ? courseUrl(current.row[0]) : location.href;
+  const id = current?.row?.[0];
+  const href = id ? courseUrl(id) : location.href;
+  if (id) track("share_course", { id });
   try {
     await navigator.clipboard.writeText(href);
     $("card-copy").textContent = "Copied";
