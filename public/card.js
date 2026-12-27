@@ -3,8 +3,9 @@
 // yardage-book map. It opens at once, laid out from the leaderboard row, and
 // fills in from the course's c/ and g/ data files.
 
-import { $, board, dataUrl, el, getJson, parClass, place, prefetch, toPar } from "./shared.js";
+import { $, board, coursePath, courseUrl, dataUrl, el, getJson, parClass, place, prefetch, toPar } from "./shared.js";
 import { cancelBird, openBird, prefetchSpecies, warmBird } from "./bird.js";
+import { track } from "./analytics.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const LAYERS = ["outline", "rough", "fairway", "water", "bunker", "tee", "green"];
@@ -313,7 +314,12 @@ export async function openCard(row) {
   current = mine;
   cancelBird(); // a bird still loading for the last card stays shut
   skeleton(row);
-  history.replaceState(null, "", `#${id}`);
+  const path = coursePath(id);
+  const here = location.pathname.replace(/\/+$/, "") || "/";
+  if (here === path && !location.hash) history.replaceState({ birdieCard: id }, "", path);
+  else if (here === path || location.hash || document.body.dataset.course) history.replaceState({ birdieCard: id }, "", path);
+  else history.pushState({ birdieCard: id }, "", path);
+  track("open_course", { id });
   if (!dialog.open) dialog.showModal();
 
   // A file this code can't read (one from another build) is fixed by
@@ -364,14 +370,16 @@ dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
 dialog.addEventListener("close", () => {
   current = null;
   cancelBird();
-  history.replaceState(null, "", location.pathname + location.search);
+  if (document.body.dataset.course) history.replaceState(null, "", coursePath(document.body.dataset.course));
+  else history.replaceState(null, "", "/");
 });
 $("card-copy").addEventListener("click", async () => {
+  const href = current?.row?.[0] ? courseUrl(current.row[0]) : location.href;
   try {
-    await navigator.clipboard.writeText(location.href);
+    await navigator.clipboard.writeText(href);
     $("card-copy").textContent = "Copied";
   } catch {
-    $("card-copy").textContent = location.href;
+    $("card-copy").textContent = href;
   }
   setTimeout(() => ($("card-copy").textContent = "Copy link to this card"), 2000);
 });

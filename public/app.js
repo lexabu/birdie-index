@@ -2,8 +2,9 @@
 // a scorecard per course (card.js) with a bird pop-up (bird.js). Data is built
 // by scripts/build-data.mjs.
 
-import { $, board, el, parClass, place, toPar } from "./shared.js";
+import { $, board, courseIdFromLocation, coursePath, el, parClass, place, toPar } from "./shared.js";
 import { openCard, prefetchCard } from "./card.js";
+import { track } from "./analytics.js";
 
 const PAGE = 50;
 
@@ -65,9 +66,12 @@ function renderBoard() {
       tr.tabIndex = 0;
       tr.dataset.id = r[0];
       const name = el("td");
-      name.append(el("span", "slat", r[1]), el("span", "where", place(r)));
+      const link = el("a", "course-link");
+      link.href = coursePath(r[0]);
+      link.append(el("span", "slat", r[1]), el("span", "where", place(r)));
       const golf = golfLine(r);
-      if (golf) name.append(el("span", "golf-line", golf));
+      if (golf) link.append(el("span", "golf-line", golf));
+      name.append(link);
       tr.append(el("td", "pos", origin ? `${Math.round(r.km)} km` : r[8]), name, el("td", "num", r[6]), el("td", `num ${parClass(r[6])}`, toPar(r[6])));
       return tr;
     }),
@@ -80,7 +84,13 @@ function renderBoard() {
 // as a finger or pointer lands on a row, before the click.
 const rowOf = (e) => byId.get(e.target.closest("tr[data-id]")?.dataset.id);
 const rowsBody = $("rows");
-rowsBody.addEventListener("click", (e) => rowOf(e) && openCard(rowOf(e)));
+rowsBody.addEventListener("click", (e) => {
+  const row = rowOf(e);
+  if (!row) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  openCard(row);
+});
 // Enter opens a row's card when the key comes back up, so neither that press
 // nor a held key's repeats go on to click the card's Close button, which has
 // the focus once the card opens. The key must have gone down on the same row.
@@ -172,7 +182,10 @@ async function showTab(which) {
 }
 
 $("tab-board").addEventListener("click", () => showTab("board"));
-$("tab-map").addEventListener("click", () => showTab("map"));
+$("tab-map").addEventListener("click", () => {
+  track("view_map");
+  showTab("map");
+});
 
 // --- Near me -------------------------------------------------------------------
 
@@ -184,6 +197,7 @@ $("near").addEventListener("click", () => {
     return applyFilters();
   }
   $("near").textContent = "Locating…";
+  track("near_me");
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -235,8 +249,16 @@ async function main() {
   applyFilters();
   document.querySelector(".board").setAttribute("aria-busy", "false");
 
-  const linked = byId.get(location.hash.slice(1));
+  const linked = byId.get(courseIdFromLocation());
   if (linked) openCard(linked);
+
+  window.addEventListener("popstate", () => {
+    const id = courseIdFromLocation();
+    const row = id && byId.get(id);
+    const dialog = $("card");
+    if (row) openCard(row);
+    else if (dialog.open) dialog.close();
+  });
 }
 
 main();

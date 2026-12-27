@@ -5,9 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>The Birdie Index</title>
     <meta name="description" content="Every golf course on eBird, ranked by birdies: the bird species birders have logged there." />
+    <link rel="canonical" href="https://birdies.alexabushanab.com/" />
+    <meta property="og:type" content="website" />
     <meta property="og:title" content="The Birdie Index" />
     <meta property="og:description" content="Every golf course on eBird, ranked by birdies." />
+    <meta property="og:url" content="https://birdies.alexabushanab.com/" />
     <meta property="og:image" content="https://birdies.alexabushanab.com/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Birdie Index" />
+    <meta name="twitter:description" content="Every golf course on eBird, ranked by birdies." />
+    <meta name="twitter:image" content="https://birdies.alexabushanab.com/og.png" />
     <meta name="theme-color" content="#173d26" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9B%B3%3C/text%3E%3C/svg%3E" />
     <!-- Self-hosted fonts (OFL, see /fonts/OFL.txt): no third-party request before first paint. -->
@@ -29,8 +36,15 @@
     <link rel="modulepreload" href="/card.js" />
     <link rel="modulepreload" href="/bird.js" />
     <script type="module" src="/app.js"></script>
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
   </head>
   <body>
+    <noscript>
+      <p class="noscript">The leaderboard needs JavaScript. Every course still has a page: <a href="/courses">browse all courses</a>.</p>
+    </noscript>
     <main class="board" aria-busy="true">
       <header class="board-head">
         <p class="kicker">Every golf course on eBird, ranked by</p>
@@ -74,6 +88,7 @@
           course maps from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors where
           they have mapped the course; bird photos and text from Wikipedia.
         </p>
+        <p><a href="/courses">All courses</a> · <a href="/privacy">Privacy</a></p>
         <p>Made by <a href="https://www.alexabushanab.com/sites">Alex Abushanab</a>, a golfer who birds.</p>
       </footer>
     </main>

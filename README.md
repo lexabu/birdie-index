@@ -9,6 +9,7 @@ Live at https://birdies.alexabushanab.com
 - **Golf details** where the course is mapped on OpenStreetMap: a yardage-book map drawn from the course's fairways, greens, tees, bunkers and water; each hole's par, yards and stroke index (tap a hole to highlight it); the hardest hole; and course totals. The scorecard becomes a real one (Hole, Par, Yds, HCP) with a rare bird on each hole. Courses without mapped holes say so; nothing is guessed.
 - **Bird pop-up**: tap a bird for its photo and a short description (from Wikipedia), full screen, then step left and right (buttons or arrow keys) through the holes or the course's full list; Esc, the X or the back gesture return to the scorecard. It is the shared [site-viewer](https://github.com/lexabu/site-viewer), loaded from jsDelivr at a pinned tag alongside the leaderboard, which never waits for it; if it doesn't load, tapping a bird says so and offers a retry. To take a viewer fix, bump `VIEWER` in `public/bird.js`.
 - **Near me** sorts courses by distance from you.
+- **Course pages**: every course has a crawlable page at `/course/<locId>` with its own title, description and scorecard. Old `/#<locId>` hash links still open the same card. `/courses` lists every course; `/sitemap.xml` and `/robots.txt` are generated with the data.
 
 The scorecard opens the moment you tap, laid out from the leaderboard row, and fills in from small per-course files; the data starts loading when a finger or pointer lands on a row.
 
@@ -21,7 +22,7 @@ The scorecard opens the moment you tap, laid out from the leaderboard row, and f
 | `scripts/ebird.mjs` | eBird API (needs `EBIRD_API_KEY`) | `data/ebird.json` (hotspots, species names, regions), `data/lists/<locId>.json` | weekly; a list is refetched only when its species count changes; stops after `MAX_MINUTES` (default 300) |
 | `scripts/wiki.mjs` | Wikipedia page summaries, by scientific name | `data/species-wiki.json` (photo URL, text, page per species, or `null` for no article) | only species not in the file; stops after `WIKI_MAX_MINUTES` (default 20) |
 | `scripts/golf.mjs` | OpenStreetMap via the Overpass API | `data/golf/<locId>.json` | each course every 30 days, best courses first; stops after `GOLF_MAX_MINUTES` (default 30). `node scripts/golf.mjs <locId>` refetches one course |
-| `scripts/render.mjs` | everything in `data/` (no network) | `public/data/` | every build |
+| `scripts/render.mjs` | everything in `data/` (no network) | `public/data/`, then `scripts/pages.mjs` writes `public/course/`, `public/courses/`, `public/sitemap.xml` and `public/robots.txt` | every build |
 
 `public/data/` holds `courses.json` (the leaderboard), `c/<locId>.json` (one scorecard per course), `g/<locId>.json` (one course map, as SVG paths, per course with mapped shapes) and `s/<code>.json` (one photo and summary per species). The site never calls a third-party API when you tap. `courses.json` carries a build id (a hash of the other files), is always revalidated, and the site asks for every other file with `?v=<build id>`, so a browser never mixes a new build with cached files from an old one; an unchanged rebuild keeps the same id.
 
@@ -33,4 +34,6 @@ A GitHub Action runs the whole build every Monday and commits any change, which 
 
 Data: [eBird](https://ebird.org), Cornell Lab of Ornithology. Course maps and holes: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Bird photos and text: Wikipedia. Map tiles: OpenStreetMap.
 
-No build step: Vercel serves `public/`. `npm run dev` serves it locally.
+Visitor counts use cookieless Vercel Web Analytics (page views, plus anonymous events for opening a course, Near me, and the map). Near me stays in the browser. See `/privacy`. Enabling Web Analytics in the Vercel dashboard is a separate step.
+
+No compile step: Vercel serves `public/`. After changing course data, run `node scripts/render.mjs` so the HTML pages and sitemap stay in sync. `npm test` checks that every course has a page and a sitemap entry. `npm run dev` serves the site locally, including clean course URLs.
