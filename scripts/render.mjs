@@ -128,3 +128,4 @@ await writeJson(path.join(OUT, "courses.json"), {
 });
 
 console.log(`render: ${rows.length} courses; golf ${JSON.stringify(golfCounts)}; ${coursesWith.size} species, ${noLookup} not yet looked up on Wikipedia`);
+await import("./pages.mjs");

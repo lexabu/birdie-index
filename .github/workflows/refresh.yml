@@ -35,7 +35,7 @@ jobs:
         run: node scripts/build-data.mjs
       - name: Commit if changed
         run: |
-          git add public/data data
+          git add public data
           if git diff --cached --quiet; then
             echo "No changes"
             exit 0

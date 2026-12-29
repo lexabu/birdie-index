@@ -3,6 +3,18 @@
 
 export const $ = (id) => document.getElementById(id);
 
+export const SITE = "https://birdies.alexabushanab.com";
+export const coursePath = (id) => `/course/${id}`;
+export const courseUrl = (id) => `${SITE}${coursePath(id)}`;
+
+// Course id from /course/<id> or from a preserved hash link (/#<id>).
+export function courseIdFromLocation() {
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  const match = /^\/course\/([^/]+)$/.exec(path);
+  if (match) return decodeURIComponent(match[1]);
+  return location.hash.slice(1) || null;
+}
+
 // board.data is /data/courses.json. board.rows are its rows with each
 // course's rank appended at boot: [id, name, country, region, lat, lng,
 // species, golf, rank], where golf is 0 or [first loop's holes, its par or 0,
