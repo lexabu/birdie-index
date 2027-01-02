@@ -45,8 +45,11 @@ const CLEAR = 300; // metres a walk must beat every other pairing by to be trust
 // 18s or an 18 and a par-3 nine. Nothing is guessed: holes go to a course by
 // their golf:course tag or a name like "Lakes 7"; failing that, each hole
 // joins the loop whose last green is nearest its tee, the walk a golfer makes,
-// but only when every other pairing is a clearly longer walk. Otherwise the
-// holes stay together on one card, marked `mixed`. Returns [{ name, holes, mixed? }].
+// but only when every other pairing is a clearly longer walk. An 18 and a
+// nine can still split when that walk is shorter than the usual bar, but only
+// when the two loops sit farther apart than any walk on either loop.
+// Otherwise the holes stay together on one card, marked `mixed`.
+// Returns [{ name, holes, mixed? }].
 function split(numbered) {
   const sorted = [...numbered].sort((a, b) => number(a) - number(b));
   if (unique(sorted)) return [{ name: null, holes: sorted }];
@@ -64,7 +67,43 @@ function split(numbered) {
   const holes = extra.length < STRAYS ? sorted.filter((h) => !extra.includes(h)) : sorted;
   if (unique(holes)) return [{ name: null, holes }];
   const { chains, margin } = walk(holes);
-  return margin < CLEAR ? [{ name: null, holes, mixed: true }] : chains.map((c) => ({ name: null, holes: c }));
+  if (margin >= CLEAR) return chains.map((c) => ({ name: null, holes: c }));
+  return eighteenAndNine(holes, chains) ?? [{ name: null, holes, mixed: true }];
+}
+
+const complete = (holes, n) => holes.length === n && holes.every((h, i) => number(h) === i + 1);
+
+// An 18 plus a nine: numbers 1–9 twice and 10–18 once. The walk already
+// assigns each copy of 1–9; this accepts that split below the 300 m bar only
+// when both loops are complete and they lie farther apart than any
+// green-to-tee walk on either loop. Closer layouts may share routing, so
+// they stay mixed.
+function eighteenAndNine(holes, chains) {
+  const copies = new Map();
+  for (const h of holes) copies.set(number(h), (copies.get(number(h)) ?? 0) + 1);
+  if (holes.length !== 27 || copies.size !== 18) return null;
+  for (let n = 1; n <= 9; n++) if (copies.get(n) !== 2) return null;
+  for (let n = 10; n <= 18; n++) if (copies.get(n) !== 1) return null;
+  if (chains.length !== 2 || !complete(chains[0], 18) || !complete(chains[1], 9)) return null;
+  const [eighteen, nine] = chains;
+  return loopGap(eighteen, nine) > Math.max(longestWalk(eighteen), longestWalk(nine))
+    ? [
+        { name: null, holes: eighteen },
+        { name: null, holes: nine },
+      ]
+    : null;
+}
+
+function loopGap(a, b) {
+  let gap = Infinity;
+  for (const ha of a) for (const pa of ha.line) for (const hb of b) for (const pb of hb.line) gap = Math.min(gap, metres(pa, pb));
+  return gap;
+}
+
+function longestWalk(holes) {
+  let walk = 0;
+  for (let i = 1; i < holes.length; i++) walk = Math.max(walk, metres(holes[i - 1].line.at(-1), holes[i].line[0]));
+  return walk;
 }
 
 // Loops from golf:course tags or names like "Lakes 7". A hole with neither
